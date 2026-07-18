@@ -182,11 +182,16 @@ open-source-intelligene-workspace/
 
 ### 5.1 메인 저장소 상태
 
-- branch는 `main`이지만 **초기 commit과 remote가 아직 없다.**
-- 현재 구현물은 모두 로컬 untracked 상태다. 따라서 같은 PC에서 계정을 바꾸는
-  연속성은 문서로 보완됐지만, 다른 기기·디스크 손상까지 견디려면 사용자의 승인 후
-  의도적인 initial commit과 remote 설정이 필요하다.
-- 현재는 사용자의 별도 승인 없이 commit/push를 하지 않는다.
+- 초기 기준선은 `main`의 commit `e1b6577` (`Initial open-source-intelligene
+  foundation`)으로 기록됐다.
+- 공개 GitHub 원격은
+  [`Moon-Young-Choi/open-source-intelligene`](https://github.com/Moon-Young-Choi/open-source-intelligene)이며,
+  local `main`은 `origin/main`을 추적한다.
+- 코드·문서·synthetic fixture는 다른 기기에서 clone해 이어갈 수 있다. `.env`와
+  Git-ignored DART/KRX raw·bronze·silver data는 원격에 올라가지 않으므로 별도의
+  권리 준수 재수집·보관 정책이 필요하다.
+- 앞으로도 사용자의 별도 승인 없이 commit/push, 공개 범위 확대, remote 권한 변경을
+  하지 않는다.
 
 ### 5.2 이미 확보한 editable fork
 
@@ -394,7 +399,7 @@ osi-ingest krx-instruments --date 2024-01-02 --market KOSPI
 
 ### 7.4 저장소·환경·운영 계층
 
-- 메인 저장소의 의도적인 initial commit 및 remote 설정(사용자 승인 필요)
+- 공개 원격 이후의 branch/PR/release 정책과 raw-data 재현성·보관 정책
 - first commit 전에 `data/samples/.gitkeep`, report template 등 추적 대상과 local-only 대상 최종 검토
 - KoBigBird/PatchTST fork의 compatibility branch 작업과 pinned revision lock
 - `CITATIONS.bib`에 실제 사용 논문/소프트웨어 버전 추가
@@ -410,7 +415,8 @@ osi-ingest krx-instruments --date 2024-01-02 --market KOSPI
 1. 폴더 이름 변경 lock을 해제한 뒤 `Portfolio Clearification 2`에서 숫자를 제거한다.
 2. 이동 뒤 main/PWR 관련 venv를 새로 만들고 editable package를 재설치한다.
 3. 새 경로에 main 및 fork Git safe-directory를 등록하고 workspace 파일을 새 위치에서 다시 연다.
-4. 메인 source tree의 initial commit/remote는 사용자의 명시적 승인 후에만 수행한다.
+4. 초기 commit과 공개 remote 연결은 2026-07-18에 완료됐다. 이후 branch/PR/release
+   정책은 연구 진행에 맞춰 별도 결정한다.
 
 **완료 조건:** 새 경로의 venv에서 lint/test가 통과하고, workspace script와 fork 상태 확인이 정상 동작한다.
 
@@ -537,7 +543,7 @@ KRX key가 아직 없다는 현재 상태에서, 순서를 바꾸지 말아야 �
 | legacy fork dependency 충돌 | fork isolation, modern adapter, main env 미오염 |
 | 결과 과장 | calibration/ablation/cost replay, negative result 허용, live trading 제외 |
 | 계정 교체·채팅 손실 | `AGENTS.md`, Charter, State, Decisions, append-only Worklog |
-| 로컬 저장소 유실 | 현재 initial commit/remote 없음; 사용자 승인 후 별도 해결 필요 |
+| 코드·문서 로컬 저장소 유실 | 공개 `origin`에 baseline이 있으나, ignored raw data와 credential은 별도 보관·재수집 필요 |
 
 ## 11. 계정·AI 간 연속 작업 규칙
 
@@ -554,7 +560,8 @@ KRX key가 아직 없다는 현재 상태에서, 순서를 바꾸지 말아야 �
 7. commit, push, fork, 공개, external permission 변경, 큰 data delete는 사용자 승인 없이 하지 않는다.
 
 동일 PC의 다른 계정은 이 local workspace를 열어 위 문서를 읽으면 이어갈 수 있다.
-다른 PC에서도 이어가려면 초기 commit과 remote가 별도 필요하며, 이는 아직 수행하지 않았다.
+다른 PC에서는 공개 원격을 clone해 코드·문서를 이어갈 수 있지만, credential과
+Git-ignored provider data는 복제되지 않으므로 권리와 보안 정책을 지켜 별도로 준비해야 한다.
 
 ## 12. 관련 문서와 실행 진입점
 

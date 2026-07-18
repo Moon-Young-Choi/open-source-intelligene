@@ -132,3 +132,12 @@ This file is append-only. Add new entries at the end in Korea Standard Time
 - Added the complete project overview to the parent workspace `AI_HANDOFF.md`
   reading list so an account that starts above the implementation repository can
   discover the full Markdown specification first.
+
+## 2026-07-18 17:04 KST - Initial public repository publication
+
+- Created the public GitHub repository
+  `Moon-Young-Choi/open-source-intelligene` and connected it as local `origin`.
+- Committed the initial project foundation on `main` as `e1b6577`
+  (`Initial open-source-intelligene foundation`) and pushed it to `origin/main`.
+- Re-ran validation before publication: Ruff passed and `pytest` passed 25
+  tests. No `.env` value or raw/bronze/silver provider artifact was committed.

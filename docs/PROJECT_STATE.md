@@ -1,6 +1,6 @@
 # Current project state
 
-**Last updated:** 2026-07-18 16:08 KST<br>
+**Last updated:** 2026-07-18 17:04 KST<br>
 **Authority:** This is the mutable handoff snapshot. Read `WORKLOG.md` for the
 append-only history and `DECISIONS.md` for durable choices.
 
@@ -81,8 +81,11 @@ local and ignored by Git; do not expect them to transfer with a clone.
 
 ## Repository and local-environment status
 
-- This implementation repository has no initial commit yet; all current source
-  scaffolding is untracked. Do not discard or overwrite it.
+- The implementation baseline is committed as `e1b6577` on `main` and pushed to
+  the public `origin` remote `Moon-Young-Choi/open-source-intelligene`.
+  `main` tracks `origin/main`. Source code and documentation can now be cloned
+  on another machine; ignored local credentials and provider data do not travel
+  with the repository.
 - Adjacent editable forks are `../forks/KoBigBird` and `../forks/PatchTST`;
   their remote details are in the workspace parent’s `repositories.json`.
 - The requested parent-folder rename is **not complete**. The desired target
