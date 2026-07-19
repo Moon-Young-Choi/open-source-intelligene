@@ -19,6 +19,7 @@ MODEL_CONFIG_PATHS = (
     "requirements.lock.meta.json",
     "configs/base.yaml",
     "configs/external-repositories.lock.json",
+    "configs/interview-research-slice.json",
 )
 
 

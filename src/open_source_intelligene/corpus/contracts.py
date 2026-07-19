@@ -7,7 +7,9 @@ import json
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from enum import StrEnum
-from typing import Mapping, NoReturn
+from typing import Mapping, NoReturn, Protocol, Sequence
+
+from ..ingestion.models import DisclosureRecord
 
 
 CORPUS_PLAN_SCHEMA_VERSION = 1
@@ -18,6 +20,34 @@ DOCUMENT_SELECTION_POLICY_ID = "all-listed-disclosures-no-performance-filter/v1"
 
 class CorpusPlanningError(ValueError):
     """A corpus scope or budget is incomplete, outcome-dependent, or inconsistent."""
+
+
+class CorpusCollectionBudget(Protocol):
+    maximum_dart_index_pages: int
+    maximum_disclosures: int
+    maximum_document_requests: int
+    maximum_fsc_weekdays: int
+    maximum_external_requests: int
+    maximum_raw_bytes: int
+
+
+class CorpusCollectionPlan(Protocol):
+    """Narrow interface shared by the full corpus and bounded IRVS plans."""
+
+    plan_id: str
+    disclosure_start: date
+    disclosure_end: date
+    market_start: date
+    market_end: date
+    budget: CorpusCollectionBudget
+
+    def dart_queries(self) -> tuple[DartQueryPlan, ...]: ...
+
+    def fsc_dates(self) -> tuple[FscDatePlan, ...]: ...
+
+    def select_disclosures(
+        self, records: Sequence[DisclosureRecord]
+    ) -> tuple[DisclosureRecord, ...]: ...
 
 
 class CorpusSplitName(StrEnum):
@@ -222,6 +252,13 @@ class CorpusPlanV1:
                 values.append(FscDatePlan(observed_on=current))
             current += timedelta(days=1)
         return tuple(values)
+
+    def select_disclosures(
+        self, records: Sequence[DisclosureRecord]
+    ) -> tuple[DisclosureRecord, ...]:
+        """The research-MVP contract admits every indexed disclosure."""
+
+        return tuple(sorted(records, key=lambda item: item.rcept_no))
 
     def to_mapping(self, *, include_plan_id: bool = True) -> dict[str, object]:
         mapping: dict[str, object] = {

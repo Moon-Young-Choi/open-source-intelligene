@@ -333,3 +333,50 @@ final refit, or sealed-test open occurred.
 Exact interpreter, dependency bytes, executable inputs, fork state, and honest
 goal semantics make later preregistration and sealed evaluation attributable to
 one auditable baseline without overstating prototype completion.
+
+## DEC-019 — A bounded interview vertical slice precedes the full research MVP
+
+**Status:** accepted, 2026-07-19 14:17 KST<br>
+**Decision:** Preserve the frozen G0 baseline and implement an explicitly smaller
+Interview-Ready Research Vertical Slice (IRVS) before resuming the strict G1–G12
+MVP. IRVS has one canonical plan, one fixed model configuration, chronological
+entry-date partitions, one validation checkpoint choice, one test evaluation,
+and only the zero-return and train-period historical-mean baselines. It does not
+claim to implement `ExecutionPlanV1`, capability-sealed test infrastructure,
+nested selection, full correction-lineage research, replay, or a public demo.
+
+The result-independent corpus policy locks the full Y/K DART index from
+2023-12-04 through 2024-01-03, then samples listed issuers without price, label,
+text, or model-result inputs. Issuers are ranked by a plan/seed/policy-bound
+SHA-256 in train, validation, test order; an issuer already assigned to an
+earlier partition is ineligible later. The fixed issuer quotas are 12/4/4 and at
+most five receipts per issuer/partition, so no more than 20 issuers and 100
+documents are selected. Missing documents never trigger replacement or
+backfill. Complete index evidence remains locked even when a receipt is outside
+the selected document scope.
+
+Reuse exact FSC snapshots from source lock
+`4ec57a56ba4afb2c407bcc73f95bf9385ced0fa5f8a1822ded896cb02efbeed3`.
+Extend market coverage only from 2023-09-04 through 2023-09-22, then reuse the
+existing 2023-09-25 through 2024-01-10 evidence. The fixed receipt/entry windows
+are train 2023-12-04..08 / 2023-12-05..11, validation 2023-12-18..19 /
+2023-12-19..20, and test 2024-01-02..03 / 2024-01-03..04. These gaps permit the
+five-session train labels to end before validation and validation labels to end
+before test; a strict persisted split still purges any actual boundary overlap.
+
+KoBigBird uses its pinned real pretrained weight revision locally and remains
+frozen. The pinned PatchTST repository publishes no compatible checkpoint, so
+IRVS uses it only as a seed-1729 deterministic, **untrained** random-feature
+encoder whose exact initialized state is hashed and frozen. It must never be
+described as pretrained or empirically adapted. Only cached embeddings feed the
+trainable slot allocator, fusion module, and Gaussian decoder, so head
+checkpoints cannot redistribute encoder weights.
+
+**Why:** The interview deadline and CPU/API budget require a real but narrow
+end-to-end execution, while the full MVP still needs substantially more
+governance and infrastructure. Reusing G0 components demonstrates actual source
+to metric integration without pretending the small convenience sample measures
+the whole market. Separating overlapping five-session targets required moving
+train and validation earlier; accepting origin-only splits would create an
+avoidable leakage weakness. The PatchTST limitation is recorded rather than
+misrepresenting random weights as pretrained.

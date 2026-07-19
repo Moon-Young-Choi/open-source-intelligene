@@ -16,6 +16,7 @@ from ..artifacts import (
     DartDocumentLock,
     DartQueryBatchLock,
     FscSnapshotLock,
+    ExactSourceLock,
     LockedArtifactLoader,
     PersistedArtifactReader,
 )
@@ -25,7 +26,7 @@ from ..ingestion.errors import DocumentUnavailable, ImmutableArtifactConflict
 from ..ingestion.fsc_stock_price import FscMarket, FscStockPriceClient
 from ..ingestion.pipeline import IngestionPipeline
 from ..ingestion.storage import StoredArtifact
-from .contracts import CorpusPlanV1, DartQueryPlan
+from .contracts import CorpusCollectionPlan, DartQueryPlan
 from .ledger import (
     CollectionLedgerError,
     CollectionLedgerStore,
@@ -75,10 +76,11 @@ class CorpusCollector:
         self,
         *,
         dart_client: DartClient,
-        fsc_client: FscStockPriceClient,
+        fsc_client: FscStockPriceClient | None,
         pipeline: IngestionPipeline,
         data_root: Path,
         ledger_path: Path,
+        fsc_source_lock: ExactSourceLock | None = None,
         progress: ProgressCallback | None = None,
     ) -> None:
         self._dart = dart_client
@@ -86,10 +88,12 @@ class CorpusCollector:
         self._pipeline = pipeline
         self._loader = LockedArtifactLoader(PersistedArtifactReader(data_root))
         self._ledger_store = CollectionLedgerStore(ledger_path)
+        self._fsc_source_lock = fsc_source_lock
         self._progress = progress or (lambda _event: None)
 
-    def collect(self, plan: CorpusPlanV1) -> CorpusCollectionResult:
+    def collect(self, plan: CorpusCollectionPlan) -> CorpusCollectionResult:
         ledger = self._ledger_store.load_or_create(plan)
+        ledger = self._seed_fsc_snapshots(ledger, plan)
         self._verify_resume(ledger, plan)
         completed_queries = {
             (item.corporate_class, item.start_date, item.end_date)
@@ -109,7 +113,8 @@ class CorpusCollector:
                 }
             )
 
-        disclosures = self._verified_disclosures(ledger)
+        indexed_disclosures = self._verified_disclosures(ledger)
+        disclosures = plan.select_disclosures(indexed_disclosures)
         outcomes = {item.rcept_no for item in ledger.dart_documents} | {
             item.rcept_no for item in ledger.document_failures
         }
@@ -154,6 +159,8 @@ class CorpusCollector:
                 len(item.pages) for item in ledger.dart_query_batches
             ),
             "disclosure_count": ledger.usage.disclosures,
+            "selected_disclosure_count": len(disclosures),
+            "selected_issuer_count": len({item.corp_code for item in disclosures}),
             "document_count": len(ledger.dart_documents),
             "document_failure_count": len(ledger.document_failures),
             "document_failures_by_reason": {
@@ -164,6 +171,11 @@ class CorpusCollector:
             },
             "fsc_weekday_count": ledger.usage.fsc_weekdays,
             "fsc_snapshot_count": len(ledger.fsc_snapshots),
+            "fsc_reused_snapshot_count": (
+                len(self._fsc_source_lock.fsc_snapshots)
+                if self._fsc_source_lock is not None
+                else 0
+            ),
             "usage": asdict(ledger.usage),
         }
         return CorpusCollectionResult(source_lock, ledger, summary)
@@ -171,7 +183,7 @@ class CorpusCollector:
     def _commit(
         self,
         ledger: CollectionLedgerV1,
-        plan: CorpusPlanV1,
+        plan: CorpusCollectionPlan,
         **changes: object,
     ) -> CollectionLedgerV1:
         replacement = replace(ledger, revision=ledger.revision + 1, **changes)
@@ -181,7 +193,7 @@ class CorpusCollector:
     def _reserve(
         self,
         ledger: CollectionLedgerV1,
-        plan: CorpusPlanV1,
+        plan: CorpusCollectionPlan,
         **increments: int,
     ) -> CollectionLedgerV1:
         return self._commit(
@@ -193,7 +205,7 @@ class CorpusCollector:
     def _collect_query(
         self,
         ledger: CollectionLedgerV1,
-        plan: CorpusPlanV1,
+        plan: CorpusCollectionPlan,
         query: DartQueryPlan,
     ) -> CollectionLedgerV1:
         pages: list[DartDisclosurePageLock] = []
@@ -280,7 +292,7 @@ class CorpusCollector:
     def _collect_document(
         self,
         ledger: CollectionLedgerV1,
-        plan: CorpusPlanV1,
+        plan: CorpusCollectionPlan,
         rcept_no: str,
     ) -> CollectionLedgerV1:
         ledger = self._reserve(
@@ -361,9 +373,13 @@ class CorpusCollector:
     def _collect_fsc_date(
         self,
         ledger: CollectionLedgerV1,
-        plan: CorpusPlanV1,
+        plan: CorpusCollectionPlan,
         observed_on: date,
     ) -> CollectionLedgerV1:
+        if self._fsc is None:
+            raise CollectionLedgerError(
+                "An FSC client is required for dates absent from the reuse lock"
+            )
         locks: list[FscSnapshotLock] = []
 
         def reserve_request() -> None:
@@ -432,7 +448,7 @@ class CorpusCollector:
         )
 
     def _verify_resume(
-        self, ledger: CollectionLedgerV1, plan: CorpusPlanV1
+        self, ledger: CollectionLedgerV1, plan: CorpusCollectionPlan
     ) -> None:
         validate_ledger_plan(ledger, plan)
         planned_queries = {
@@ -455,6 +471,25 @@ class CorpusCollector:
             raise CollectionLedgerError("Ledger document is absent from completed queries")
         if any(item.rcept_no not in receipts for item in ledger.document_failures):
             raise CollectionLedgerError("Ledger document failure is absent from queries")
+        completed_queries = {
+            (item.corporate_class, item.start_date, item.end_date)
+            for item in ledger.dart_query_batches
+        }
+        if ledger.dart_documents or ledger.document_failures:
+            if completed_queries != set(planned_queries):
+                raise CollectionLedgerError(
+                    "Document outcomes cannot precede complete DART index collection"
+                )
+            selected_receipts = {
+                item.rcept_no for item in plan.select_disclosures(disclosures)
+            }
+            outcome_receipts = {item.rcept_no for item in ledger.dart_documents} | {
+                item.rcept_no for item in ledger.document_failures
+            }
+            if not outcome_receipts <= selected_receipts:
+                raise CollectionLedgerError(
+                    "Ledger contains a document outside the fixed selected scope"
+                )
         for document in ledger.dart_documents:
             self._loader.verify_document(document)
         for failure in ledger.document_failures:
@@ -462,3 +497,68 @@ class CorpusCollector:
                 self._loader.verify_artifact_ref(failure.raw)
         for snapshot in ledger.fsc_snapshots:
             self._loader.verify_fsc_snapshot(snapshot)
+
+    def _seed_fsc_snapshots(
+        self,
+        ledger: CollectionLedgerV1,
+        plan: CorpusCollectionPlan,
+    ) -> CollectionLedgerV1:
+        expected_lock_id = getattr(plan, "fsc_reuse_source_lock_id", None)
+        if expected_lock_id is None:
+            if self._fsc_source_lock is not None:
+                raise CollectionLedgerError(
+                    "FSC reuse requires a plan-bound source-lock ID"
+                )
+            return ledger
+        if self._fsc_source_lock is None:
+            raise CollectionLedgerError("IRVS plan requires its fixed FSC reuse lock")
+        if self._fsc_source_lock.lock_id != expected_lock_id:
+            raise CollectionLedgerError("FSC reuse source lock differs from the plan")
+
+        planned_dates = {item.observed_on for item in plan.fsc_dates()}
+        reusable = tuple(
+            snapshot
+            for snapshot in self._fsc_source_lock.fsc_snapshots
+            if snapshot.trade_date in planned_dates
+        )
+        reusable_dates = {snapshot.trade_date for snapshot in reusable}
+        for observed_on in reusable_dates:
+            markets = {
+                snapshot.market
+                for snapshot in reusable
+                if snapshot.trade_date == observed_on
+            }
+            if markets != {"KOSPI", "KOSDAQ"}:
+                raise CollectionLedgerError(
+                    "FSC reuse lock has incomplete two-market date evidence"
+                )
+        for snapshot in reusable:
+            self._loader.verify_fsc_snapshot(snapshot)
+
+        if ledger.fsc_snapshots:
+            existing_by_key = {
+                (snapshot.trade_date, snapshot.market): snapshot
+                for snapshot in ledger.fsc_snapshots
+            }
+            for snapshot in reusable:
+                key = (snapshot.trade_date, snapshot.market)
+                if key in existing_by_key and existing_by_key[key] != snapshot:
+                    raise CollectionLedgerError(
+                        "Ledger FSC snapshot differs from the fixed reuse lock"
+                    )
+            missing = tuple(
+                snapshot
+                for snapshot in reusable
+                if (snapshot.trade_date, snapshot.market) not in existing_by_key
+            )
+        else:
+            missing = reusable
+        if not missing:
+            return ledger
+        missing_dates = {snapshot.trade_date for snapshot in missing}
+        return self._commit(
+            ledger,
+            plan,
+            usage=ledger.usage.plus(fsc_weekdays=len(missing_dates)),
+            fsc_snapshots=(*ledger.fsc_snapshots, *missing),
+        )

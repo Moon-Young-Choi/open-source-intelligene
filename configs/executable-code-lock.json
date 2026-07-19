@@ -11,9 +11,14 @@
       "sha256": "7d77998c6bb49d62499a1b7960a49a460219316f135bd27ea806d8cab39864ad"
     },
     {
-      "byte_count": 1208,
+      "byte_count": 2558,
+      "relative_path": "configs/interview-research-slice.json",
+      "sha256": "8f2586010a24221162ab4f05f6013d6e14b5fb12c3ea1960af81d42484e4a066"
+    },
+    {
+      "byte_count": 1269,
       "relative_path": "pyproject.toml",
-      "sha256": "189e694bd2f792f05b9162a6f6cf8bf6bfd24b1438610f50c46302bed63e456a"
+      "sha256": "82ba6cb5ea3d21fee20a73d0623af02ed03698c374b9ee907b791a00e0d3b7e8"
     },
     {
       "byte_count": 50168,
@@ -23,7 +28,7 @@
     {
       "byte_count": 438,
       "relative_path": "requirements.lock.meta.json",
-      "sha256": "20b3133d7493e9baed8dd203f4fe94c69e1030246f6e504dc9cc27e56417a50d"
+      "sha256": "38165a01baf5193db81bed328e1cfb74e94871ce5baf9e84d80747681ee73265"
     },
     {
       "byte_count": 71,
@@ -56,9 +61,9 @@
       "sha256": "a644b8a2406e4e4ef145f47892bf0ccaacadb320ecfc70d3cd8b7a93619518f3"
     },
     {
-      "byte_count": 1152,
+      "byte_count": 1206,
       "relative_path": "src/open_source_intelligene/corpus/__init__.py",
-      "sha256": "a7418d0fc9171b8ceb0fd9b473fdf266cfab02e78ee082b588219f896a579c27"
+      "sha256": "131ff90f3306f0c72ced201f6610a11ec2499ef8f3d098c987baece5f34b199e"
     },
     {
       "byte_count": 62,
@@ -71,24 +76,24 @@
       "sha256": "e88147d14c1f08e89c66dab5e47cb47e20b2680db3164e4a2b7171fe5fa4ee2e"
     },
     {
-      "byte_count": 3391,
+      "byte_count": 5585,
       "relative_path": "src/open_source_intelligene/corpus/collect_cli.py",
-      "sha256": "d912446603068fe79d673ed30f515b63586a010892ea5bf6d80e6525b2f2226b"
+      "sha256": "bad4f919103d804dbd33c1392c37647111ba636020031550fc87d74c90e62b95"
     },
     {
-      "byte_count": 17003,
+      "byte_count": 21388,
       "relative_path": "src/open_source_intelligene/corpus/collector.py",
-      "sha256": "6dd92dc16ccd22a018955f6cdea99d8057133e399045c559b65a001a1cf300b2"
+      "sha256": "7cf76cc6632c85465781c2652b54fca1e9bd869b957bcfaa1e1706bb35d430ac"
     },
     {
-      "byte_count": 17431,
+      "byte_count": 18501,
       "relative_path": "src/open_source_intelligene/corpus/contracts.py",
-      "sha256": "9659d145adf78647b5329555d1e96cbd22575d1ce7b9296cd6b23be5f7b2b52f"
+      "sha256": "03e168bf3b5a753b6d6bc2deb7a6c365c988d951dedb0b86b250b5f8cb98e0da"
     },
     {
-      "byte_count": 21265,
+      "byte_count": 21606,
       "relative_path": "src/open_source_intelligene/corpus/ledger.py",
-      "sha256": "0805632dd52422f2d21b3c452b55d47cb00c049399a32fc6e7b7a1443f69e411"
+      "sha256": "511ae288c4bd6ce6d4aa1444cd624a1a07f76be314630157ddbb044c61dbcaec"
     },
     {
       "byte_count": 3607,
@@ -96,9 +101,9 @@
       "sha256": "a93f9ca6475e6fda74346457d575cce938baa7ece786be3c7cb259e0dd5a6ded"
     },
     {
-      "byte_count": 1325,
+      "byte_count": 1446,
       "relative_path": "src/open_source_intelligene/dataset/__init__.py",
-      "sha256": "23c51c527f2f2f341632d1d47573bffa19969e5bb8790741a8c7e6c7bcba5d15"
+      "sha256": "4ceb5b2df772535a6274e06cb0939537b072741e42d3d8e82d8ccfaf7bff7340"
     },
     {
       "byte_count": 62,
@@ -111,19 +116,29 @@
       "sha256": "56555d19f9a336e4796d4a4a5825623f242e5e722c72a900feec8baf3346adaa"
     },
     {
-      "byte_count": 3446,
+      "byte_count": 4210,
       "relative_path": "src/open_source_intelligene/dataset/cli.py",
-      "sha256": "506867ced9e66fe854364f297647ce935098bde6a695b22544a1c5a651a00bda"
+      "sha256": "3f207e27d6eec30f248a765e866fbc5d84bbd0c612f1e8c4e9fcb4569ed35fe2"
     },
     {
-      "byte_count": 10504,
+      "byte_count": 12040,
       "relative_path": "src/open_source_intelligene/dataset/contracts.py",
-      "sha256": "cb8b9b7353cb89e1d708638c611e8ffc3283d65b571f21ddeae84f928f15466c"
+      "sha256": "f98b4f96c2b98c8162df2aa5a02edd01fe726c9433bd1522fa6d5ccc9af6930e"
     },
     {
-      "byte_count": 8679,
+      "byte_count": 7224,
       "relative_path": "src/open_source_intelligene/dataset/persistence.py",
-      "sha256": "84d67fc15aff6fc8fd1be70c2726577368e905c1c7569aee75dd86a5382439b1"
+      "sha256": "f8fa46b3588ce4e4ea28296cb6de98788868d110db7aadd81b3f31e2ccc7ca84"
+    },
+    {
+      "byte_count": 29369,
+      "relative_path": "src/open_source_intelligene/dataset/reader.py",
+      "sha256": "726bc4ff0a7a2f4252f5b1c7c7080d0075c4b2b8a17c040fdda717c9b85386f4"
+    },
+    {
+      "byte_count": 1996,
+      "relative_path": "src/open_source_intelligene/dataset/serialization.py",
+      "sha256": "4b4381a4451bc52f9338e80a58d1ced3a701abf62491db3b6b9768b321e88f60"
     },
     {
       "byte_count": 458,
@@ -136,9 +151,9 @@
       "sha256": "2daec46277aa5cdf53323977e1f36ba98f4814d4b4ae001850a0d65aecf6ed52"
     },
     {
-      "byte_count": 2454,
+      "byte_count": 2883,
       "relative_path": "src/open_source_intelligene/evaluation/__init__.py",
-      "sha256": "838d830c8f1eaa593c8d5abcabc2dc6ca838b5a5d336513c5f15b506ce15c363"
+      "sha256": "babb3d1312b62c548fa2ffd8b5f5acf011ad5d718679d16f0631ee93e80e4dd1"
     },
     {
       "byte_count": 8013,
@@ -146,19 +161,24 @@
       "sha256": "6e78ae3c0f157b84d7c644ba97d699582cfe50331e6df18b08e54a8e0c337e91"
     },
     {
+      "byte_count": 11116,
+      "relative_path": "src/open_source_intelligene/evaluation/fixed_split.py",
+      "sha256": "813f30b66b9cef4a0bfb18893cbdd5c93c7aa75316f53d128894210bfa0d3426"
+    },
+    {
       "byte_count": 12361,
       "relative_path": "src/open_source_intelligene/evaluation/lineage.py",
       "sha256": "2c5b3a650e960410c12b0d04d6013ff99d6c0df155cf5facb9fb1c2d4168a6a9"
     },
     {
-      "byte_count": 3346,
+      "byte_count": 5900,
       "relative_path": "src/open_source_intelligene/evaluation/lineage_cli.py",
-      "sha256": "67cbb21eca31a9b2290530aa0488289df2c7d9ef3a792b4f0b0db2faa5b537e3"
+      "sha256": "362549eacfd2eaeebeb38a919ad689c098a2cfe021d73a4ccc1004108ae6318d"
     },
     {
-      "byte_count": 6507,
+      "byte_count": 8412,
       "relative_path": "src/open_source_intelligene/evaluation/lineage_collection.py",
-      "sha256": "ea9c5b895973f2a7f20a5bd3535109e87ee1f177e31baa538f5421f5304ea1c6"
+      "sha256": "58e4219817d4d47418c575f48e1a0f0ba4170a793d9263b1f02538688e48654d"
     },
     {
       "byte_count": 9962,
@@ -246,14 +266,74 @@
       "sha256": "f655b6bdc4fb3e277721c249fcef6ece60cc03d95b8390fe26f4153b9dc19b53"
     },
     {
-      "byte_count": 1900,
-      "relative_path": "src/open_source_intelligene/models/__init__.py",
-      "sha256": "0ed7d716c32e38309ba58d234107a90679ced01b9a0b55b1b07129fa70cad4bd"
+      "byte_count": 708,
+      "relative_path": "src/open_source_intelligene/interview/__init__.py",
+      "sha256": "d24e254161cc68c1750f05d91fc5ae8caa301595695e87ac360bc595567afc56"
     },
     {
-      "byte_count": 2994,
+      "byte_count": 3811,
+      "relative_path": "src/open_source_intelligene/interview/artifacts.py",
+      "sha256": "819d00e4c94d1ff56bcc84c469aae9db5de11bb9ae07b9452675a7689e7fed41"
+    },
+    {
+      "byte_count": 23627,
+      "relative_path": "src/open_source_intelligene/interview/cli.py",
+      "sha256": "762f74e942a1e0b9e5761a6c24ddfc61100a91ba69d5c09564b150d3590961b3"
+    },
+    {
+      "byte_count": 37953,
+      "relative_path": "src/open_source_intelligene/interview/contracts.py",
+      "sha256": "6ec351379c84dcf99425b78ac3fb720d677239eb2ad63d4aa0c73be189a965b3"
+    },
+    {
+      "byte_count": 20741,
+      "relative_path": "src/open_source_intelligene/interview/evaluation.py",
+      "sha256": "be6ac2eb363029e076ac5b2b44c24cff27b907a5c501eeeaf741af215a4f372d"
+    },
+    {
+      "byte_count": 42425,
+      "relative_path": "src/open_source_intelligene/interview/predictions.py",
+      "sha256": "337285e51ed6d8c385365cc499ec2ce52c7b4bfdf71b675d5e12ec6e763a43d5"
+    },
+    {
+      "byte_count": 16175,
+      "relative_path": "src/open_source_intelligene/interview/runtime.py",
+      "sha256": "055be9ad7b4e89900dd62a4ee8cef4b0dca3a075e7046f2775d20ce9d33cd537"
+    },
+    {
+      "byte_count": 33178,
+      "relative_path": "src/open_source_intelligene/interview/training_artifacts.py",
+      "sha256": "be0a029747e1e25af4ad59d3f2b84aaeb99eb61a32a32090a470fa47498f9442"
+    },
+    {
+      "byte_count": 13777,
+      "relative_path": "src/open_source_intelligene/interview/visuals.py",
+      "sha256": "773cf652f40d4c1d83e27d2fe70c43c4b0cad2402831cd9767a67e88c9c5507e"
+    },
+    {
+      "byte_count": 2047,
+      "relative_path": "src/open_source_intelligene/models/__init__.py",
+      "sha256": "c0371a54ceb31a01c0bdeef85ccb7346ca2e79f0d3721ab4c459fd06dfc14327"
+    },
+    {
+      "byte_count": 4302,
+      "relative_path": "src/open_source_intelligene/models/batching.py",
+      "sha256": "7eaa4b8b5f3f287c6d8be533288615f530b3d759a78b4bc389eab0be43124849"
+    },
+    {
+      "byte_count": 3194,
+      "relative_path": "src/open_source_intelligene/models/cached_model.py",
+      "sha256": "a8eeb29cee6eb9afbe06cb42c1820f11cb2e09d514e2e139d594e23c1b1d1ca9"
+    },
+    {
+      "byte_count": 24467,
+      "relative_path": "src/open_source_intelligene/models/cached_training.py",
+      "sha256": "509737613fabba94f09092908c3da08a49d9a2ddb8c7f108fcb6e5cf4f0334cc"
+    },
+    {
+      "byte_count": 3039,
       "relative_path": "src/open_source_intelligene/models/code_lock.py",
-      "sha256": "88b983e0e73a34d78e18ce344917aa49856e2b088031907c7bf0b943fe88d8d0"
+      "sha256": "6b338c7d8ebda083fac4768b7b60d6ecac7aa6ea581871cbcc46acd6910db545"
     },
     {
       "byte_count": 7766,
@@ -266,14 +346,19 @@
       "sha256": "0e6bb63fbcf6bd4c3426f310413ca513bd8aa9b9277eec76a1a4c5e9cab848e6"
     },
     {
+      "byte_count": 51284,
+      "relative_path": "src/open_source_intelligene/models/embedding_cache.py",
+      "sha256": "7ff9aca8dd9e6458a039fa0e76b623d89a9592dac1a69aa982ccf4842054426a"
+    },
+    {
       "byte_count": 3128,
       "relative_path": "src/open_source_intelligene/models/input_adapter.py",
       "sha256": "b067fc0df94f80c8e399b5e1692e66533b9807bb10b94536cbd3b35eebc5c4cd"
     },
     {
-      "byte_count": 7793,
+      "byte_count": 7827,
       "relative_path": "src/open_source_intelligene/models/kobigbird_adapter.py",
-      "sha256": "e184fb79d0e392dcf0c5b19ab39ac777046461e2d280f6ede3b7f6bce8f1878b"
+      "sha256": "7901812488c4230e0cb17bb1341a2ea19d92252e19594ad54f070be86eab66f8"
     },
     {
       "byte_count": 8292,
@@ -296,9 +381,9 @@
       "sha256": "92a5962f9a7a6ce214aeea95c8cdeb32caaa83c701bbcff128eca2fe3e969705"
     },
     {
-      "byte_count": 7080,
+      "byte_count": 7090,
       "relative_path": "src/open_source_intelligene/models/training.py",
-      "sha256": "8adf62da352de1e168b2001e3fd883f8d2059aa8bf9f21401cde992388ec8a35"
+      "sha256": "e9705261b56b00ab03d795a51cbf0e50fac5cf25220dbd5dfd1669a6e8058ecc"
     },
     {
       "byte_count": 518,
@@ -371,6 +456,11 @@
       "sha256": "61c05d48cb1753c45a2f0d35ffc6737268dc065f86e6567ac11d26143f437705"
     },
     {
+      "byte_count": 2042,
+      "relative_path": "src/open_source_intelligene/project_paths.py",
+      "sha256": "c3834e4301c908a9e1236137d67305d0b0aaa278314a97b9f3fcda31e9953379"
+    },
+    {
       "byte_count": 881,
       "relative_path": "src/open_source_intelligene/reporting/__init__.py",
       "sha256": "4a4b952b206f571a5519d069f48ae71060f1992d54457447f08fe67075095c21"
@@ -393,5 +483,5 @@
   ],
   "schema_version": "1.0",
   "scope": "all package Python plus dependency and runtime-configuration inputs",
-  "tree_sha256": "48ddf287dfaadb8c008f612d6a81c44abb6caf216e671a7fe387c6a6b092f97c"
+  "tree_sha256": "c8f0fd410bcde8c92cf5f75400adcd48d91e6a55beb654d53657004cd00a43e0"
 }

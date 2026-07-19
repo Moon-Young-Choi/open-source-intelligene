@@ -31,6 +31,16 @@ from open_source_intelligene.ingestion.models import (
 )
 from open_source_intelligene.ingestion.pipeline import IngestionPipeline
 from open_source_intelligene.ingestion.storage import SnapshotStore
+from open_source_intelligene.interview import (
+    InterviewCollectionBudgetV1,
+    InterviewDateWindow,
+    InterviewEncoderPlanV1,
+    InterviewEvaluationPlanV1,
+    InterviewModelPlanV1,
+    InterviewSelectionPlanV1,
+    InterviewSlicePlanV1,
+    InterviewTrainingPlanV1,
+)
 
 
 FETCHED_AT = datetime(2024, 1, 6, tzinfo=timezone.utc)
@@ -64,6 +74,106 @@ def _plan() -> CorpusPlanV1:
     )
 
 
+def _reuse_parent_plan() -> CorpusPlanV1:
+    return replace(
+        _plan(),
+        market_end=date(2024, 1, 19),
+        budget=CollectionBudgetV1(
+            maximum_dart_index_pages=10,
+            maximum_disclosures=5,
+            maximum_document_requests=5,
+            maximum_fsc_weekdays=15,
+            maximum_external_requests=50,
+            maximum_raw_bytes=2_000_000,
+        ),
+    )
+
+
+def _interview_plan(fsc_reuse_source_lock_id: str) -> InterviewSlicePlanV1:
+    return InterviewSlicePlanV1(
+        receipt_train=InterviewDateWindow(
+            "train", date(2024, 1, 2), date(2024, 1, 2)
+        ),
+        receipt_validation=InterviewDateWindow(
+            "validation", date(2024, 1, 10), date(2024, 1, 10)
+        ),
+        receipt_test=InterviewDateWindow(
+            "test", date(2024, 1, 18), date(2024, 1, 18)
+        ),
+        entry_train=InterviewDateWindow(
+            "train", date(2024, 1, 3), date(2024, 1, 3)
+        ),
+        entry_validation=InterviewDateWindow(
+            "validation", date(2024, 1, 11), date(2024, 1, 11)
+        ),
+        entry_test=InterviewDateWindow(
+            "test", date(2024, 1, 19), date(2024, 1, 19)
+        ),
+        market_start=date(2024, 1, 1),
+        market_end=date(2024, 1, 19),
+        selection=InterviewSelectionPlanV1(1, 1, 1, 1),
+        budget=InterviewCollectionBudgetV1(
+            maximum_dart_index_pages=10,
+            maximum_disclosures=10,
+            maximum_document_requests=3,
+            maximum_fsc_weekdays=15,
+            maximum_external_requests=20,
+            maximum_raw_bytes=2_000_000,
+        ),
+        fsc_reuse_source_lock_id=fsc_reuse_source_lock_id,
+        minimum_train_examples=1,
+        minimum_validation_examples=1,
+        minimum_test_examples=1,
+        encoder=InterviewEncoderPlanV1(
+            kobigbird_chunk_length=4096,
+            kobigbird_max_chunks=1,
+            kobigbird_chunk_batch_size=1,
+            patchtst_patch_length=12,
+            patchtst_stride=6,
+            patchtst_d_model=16,
+            patchtst_n_heads=4,
+            patchtst_n_layers=1,
+            patchtst_d_ff=32,
+            patchtst_dropout=Decimal("0.1"),
+            patchtst_revin=True,
+            patchtst_initialization_seed=1729,
+            patchtst_weight_policy="deterministic-random-frozen/v1",
+        ),
+        model=InterviewModelPlanV1(
+            k_max=2,
+            slot_n_heads=2,
+            fusion_hidden_size=16,
+            fusion_n_heads=2,
+            minimum_scale=Decimal("0.0001"),
+        ),
+        training=InterviewTrainingPlanV1(
+            seed=1729,
+            batch_size=1,
+            maximum_epochs=1,
+            learning_rate=Decimal("0.001"),
+            weight_decay=Decimal("0"),
+            gradient_clip_norm=Decimal("1"),
+            early_stopping_patience=0,
+            sparsity_coefficient=Decimal("0"),
+            diversity_coefficient=Decimal("0"),
+            maximum_minutes=1,
+            maximum_memory_gib=1,
+        ),
+        evaluation=InterviewEvaluationPlanV1(
+            baselines=("zero_return", "train_historical_mean"),
+            metrics=(
+                "gaussian_nll",
+                "crps",
+                "mae",
+                "direction_accuracy",
+                "interval_coverage_80",
+            ),
+            interval_level=Decimal("0.8"),
+            test_evaluations=1,
+        ),
+    )
+
+
 def _archive() -> bytes:
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -75,9 +185,10 @@ def _archive() -> bytes:
 
 
 class _DartClient:
-    def __init__(self) -> None:
+    def __init__(self, extra_records: tuple[DisclosureRecord, ...] = ()) -> None:
         self.index_calls = 0
         self.document_calls = 0
+        self.extra_records = extra_records
 
     def iter_disclosure_pages(
         self,
@@ -103,6 +214,7 @@ class _DartClient:
                     filer_name="ANONYMISED_ISSUER",
                     remarks=None,
                 ),
+                *self.extra_records,
             )
         yield DisclosurePage(
             records=records,
@@ -258,3 +370,75 @@ def test_corpus_collector_reserves_request_then_aborts_before_raw_budget(tmp_pat
     assert ledger.usage.dart_index_pages == 1
     assert ledger.usage.raw_bytes == 0
     assert ledger.dart_query_batches == ()
+
+
+def test_interview_collector_reuses_fsc_and_collects_only_selected_scope(
+    tmp_path,
+) -> None:
+    parent = CorpusCollector(
+        dart_client=_DartClient(),  # type: ignore[arg-type]
+        fsc_client=_FscClient(),  # type: ignore[arg-type]
+        pipeline=IngestionPipeline(SnapshotStore(tmp_path)),
+        data_root=tmp_path,
+        ledger_path=tmp_path / "parent-ledger.json",
+    ).collect(_reuse_parent_plan())
+    extra_records = (
+        DisclosureRecord(
+            rcept_no="20240110000002",
+            receipt_date=date(2024, 1, 10),
+            corp_code="00000002",
+            corp_name="ANONYMISED_LISTED_TWO",
+            stock_code="000002",
+            report_name="Synthetic filing two",
+            corporate_class="Y",
+            filer_name=None,
+            remarks=None,
+        ),
+        DisclosureRecord(
+            rcept_no="20240118000003",
+            receipt_date=date(2024, 1, 18),
+            corp_code="00000003",
+            corp_name="ANONYMISED_LISTED_THREE",
+            stock_code="000003",
+            report_name="Synthetic filing three",
+            corporate_class="Y",
+            filer_name=None,
+            remarks=None,
+        ),
+        DisclosureRecord(
+            rcept_no="20240102000004",
+            receipt_date=date(2024, 1, 2),
+            corp_code="00000004",
+            corp_name="ANONYMISED_UNLISTED",
+            stock_code=None,
+            report_name="Synthetic unlisted filing",
+            corporate_class="Y",
+            filer_name=None,
+            remarks=None,
+        ),
+    )
+    dart = _DartClient(extra_records)
+    plan = _interview_plan(parent.source_lock.lock_id)
+    collector = CorpusCollector(
+        dart_client=dart,  # type: ignore[arg-type]
+        fsc_client=None,
+        pipeline=IngestionPipeline(SnapshotStore(tmp_path)),
+        data_root=tmp_path,
+        ledger_path=tmp_path / "interview-ledger.json",
+        fsc_source_lock=parent.source_lock,
+    )
+
+    first = collector.collect(plan)
+    calls = (dart.index_calls, dart.document_calls)
+    second = collector.collect(plan)
+
+    assert calls == (2, 3)
+    assert (dart.index_calls, dart.document_calls) == calls
+    assert first.summary["disclosure_count"] == 4
+    assert first.summary["selected_disclosure_count"] == 3
+    assert first.summary["selected_issuer_count"] == 3
+    assert first.summary["fsc_reused_snapshot_count"] == 30
+    assert first.ledger.usage.fsc_weekdays == 15
+    assert first.ledger.usage.external_requests == 5
+    assert len(first.source_lock.dart_documents) == 3
+    assert second.source_lock.lock_id == first.source_lock.lock_id

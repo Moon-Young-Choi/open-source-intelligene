@@ -1,21 +1,50 @@
 # Current project state
 
-**Last updated:** 2026-07-19 13:15 KST<br>
+**Last updated:** 2026-07-19 15:06 KST<br>
 **Authority:** mutable handoff snapshot. `PROJECT_CHARTER.md` governs the research,
 `IMPLEMENTATION_GOAL.md` defines the strict G0–G12 gates, `DECISIONS.md` records
 durable choices, and `WORKLOG.md` is the append-only history.
 
 ## Current phase
 
-**G1 — master preregistration.** G0 is frozen by the local prototype-baseline
-commit containing this snapshot. Do not push or publish it as a performance
-result. The historical G1–G8 labels in older records name narrower implementation
-phases and do not mean that the current strict G1–G8 research gates are complete.
+**IRVS implementation boundary — ready for the fixed real execution.** G0 remains frozen
+at the local prototype-baseline commit. DEC-019 authorizes a narrow interview
+vertical slice before the strict G1–G12 MVP resumes. IRVS completion will not
+mean that the strict research gates or a market-wide performance claim are
+complete.
 
 The repository is a verified **pre-execution contract prototype**. It has not run
 a meaningful real-corpus model fit, validation candidate selection, calibration,
 final pre-test refit, or sealed-test opening. It makes no performance or
 profitability claim.
+
+The checked-in IRVS plan ID is
+`a6d2007505dfab90146c4fb3ac8b1a1e4e0130570658a56fd33bc315dd366a33`.
+It fixes at most 20 disjoint issuer slots and 100 selected documents, reuses the
+exact existing FSC parent lock, adds only the missing 2023-09-04..22 market
+dates, preserves 60-session context and 1/3/5-session labels, and separates the
+entry partitions far enough for a strict label-boundary purge. No new provider
+call, weight download, embedding extraction, model fit, or test evaluation has
+yet occurred under this plan.
+
+The credential-free implementation now covers the bounded corpus selection and
+FSC reuse path, strict persisted dataset restoration, retained-receipt DART
+correction lineage, fixed chronological split, real frozen-encoder cache,
+head-only CPU training, immutable checkpoint/prediction/evaluation artifacts,
+two fixed baselines, deterministic SVGs, and one terminal report manifest.
+Training APIs reject TEST; the only TEST path is a separately typed inference
+stage that requires externally anchored lineage, cache, training-run, and
+manifest IDs. The refreshed 95-input executable-code lock has tree SHA-256
+`e3bfa5447336e4b4351555e4713dbbc0cc7a0f7289c99baedbb19c337b6d128b`.
+The complete verifier passes all 215 tests, Ruff, dependency/fork checks, and
+Git diff integrity before the fixed real execution.
+
+Sensitive IRVS CLIs fail closed unless provider/source data remains under
+ignored `data/`, model/results remain under ignored `artifacts/`, and the
+checked-in plan plus project-local `.env` are used. Interrupted deterministic
+embedding staging is safely discarded on the next exact retry. The final TEST
+command writes an upstream-bound stage lock before materializing TEST targets;
+the same or different command cannot reopen TEST at that lock path.
 
 ## G0 reproducible baseline
 
@@ -104,21 +133,22 @@ profitability claim.
 
 ## Exact next implementation action
 
-1. Define canonical `ExecutionPlanV1` as the root hash of corpus, dataset/split,
-   correction-lineage, runtime/weight, candidate/training, validation selection,
-   calibration, final-refit, sealed-test, evaluation, replay/stress, trace,
-   publication, and terminal policies.
-2. Add immutable persistence/restoration and require its plan ID at every
-   collection, dataset, lineage, training, evaluation, replay, trace, and report
-   boundary. A mismatched or absent plan ID must fail closed.
-3. Implement the strict persisted dataset reader/gates and physically/capability-
-   separated sealed labels before choosing concrete dates or making provider
-   calls.
-4. Only then freeze one feasible real corpus/candidate/compute/replay policy.
-   Never change it after observing source coverage, validation, or test results.
+1. Commit the fully verified preregistered IRVS implementation boundary locally.
+2. Execute only the fixed IRVS plan: reuse verified FSC evidence, collect
+   the bounded DART scope and missing FSC dates, build the dataset, cache real
+   embeddings, train once, and evaluate the fixed test once.
+3. Produce honest metrics, baselines, plots, interview documents, security scan,
+   clean-environment proof, and project-local commits without push.
 
-Do not make new DART/FSC requests, download model weights, train empirically, or
-open test labels before the relevant G1 contracts are immutable and verified.
+Do not change corpus dates, sampling, split, `K_max`, optimizer, decoder,
+baselines, or metrics after any IRVS validation/test result is observed.
+
+The pre-execution boundary currently contains 96 executable inputs at tree
+SHA-256 `c8f0fd410bcde8c92cf5f75400adcd48d91e6a55beb654d53657004cd00a43e0`.
+The exact verifier passes dependency and adjacent-fork integrity, Ruff, Git
+diff checks, the locked Windows CPython 3.12.13 CPU inventory, and all 218
+tests. No IRVS provider request, model download, training run, or TEST-stage
+open has occurred yet.
 
 ## Credentials and local artifacts
 

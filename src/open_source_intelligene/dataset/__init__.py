@@ -23,6 +23,7 @@ from .persistence import (
     DatasetOutputContractError,
     PersistedDatasetBuild,
 )
+from .reader import DatasetArtifactReader, RestoredDatasetBuild
 
 __all__ = [
     "DATASET_BUILD_RESULT_SCHEMA_VERSION",
@@ -37,6 +38,7 @@ __all__ = [
     "DatasetBuildSpecV1",
     "DatasetContractError",
     "DatasetArtifactWriter",
+    "DatasetArtifactReader",
     "DatasetOutputArtifact",
     "DatasetOutputContractError",
     "ExclusionReason",
@@ -44,4 +46,5 @@ __all__ = [
     "ModelReadyExampleV1",
     "PersistedDatasetBuilder",
     "PersistedDatasetBuild",
+    "RestoredDatasetBuild",
 ]

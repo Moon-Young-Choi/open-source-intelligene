@@ -3,6 +3,7 @@
 from .contracts import (
     CORPUS_PLAN_SCHEMA_VERSION,
     CollectionBudgetV1,
+    CorpusCollectionPlan,
     CorpusPlanV1,
     CorpusPlanningError,
     CorpusSplitPeriod,
@@ -30,6 +31,7 @@ __all__ = [
     "CollectionLedgerStore",
     "CollectionLedgerV1",
     "CollectionUsageV1",
+    "CorpusCollectionPlan",
     "CorpusCollectionResult",
     "CorpusCollector",
     "CorpusPlanV1",

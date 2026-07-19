@@ -8,6 +8,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date, time
 from enum import StrEnum
+from typing import Mapping
 
 from ..document import DocumentBlock
 from ..pit import DocumentMarketExample
@@ -101,6 +102,41 @@ class DatasetBuildSpecV1:
 
     def canonical_bytes(self) -> bytes:
         return _canonical_json_bytes(self.to_mapping())
+
+    @classmethod
+    def from_mapping(cls, value: Mapping[str, object]) -> DatasetBuildSpecV1:
+        """Restore only the exact fixed policy and tunable values of schema v1."""
+
+        expected = {
+            "schema_version",
+            "lookback_sessions",
+            "horizons",
+            "session_open_time",
+            "session_timezone_name",
+            "session_utc_offset_minutes",
+            "session_open_policy_id",
+            "availability_release_time",
+            "availability_policy_id",
+        }
+        if set(value) != expected:
+            raise DatasetContractError("Dataset build spec fields differ from schema v1")
+        if (
+            type(value["schema_version"]) is not int
+            or value["schema_version"] != DATASET_BUILD_SPEC_SCHEMA_VERSION
+        ):
+            raise DatasetContractError("Unsupported dataset build spec schema")
+        if type(value["lookback_sessions"]) is not int:
+            raise DatasetContractError("lookback_sessions must be an integer")
+        horizons = value["horizons"]
+        if not isinstance(horizons, list) or any(type(item) is not int for item in horizons):
+            raise DatasetContractError("horizons must be an integer array")
+        spec = cls(
+            lookback_sessions=value["lookback_sessions"],
+            horizons=tuple(horizons),
+        )
+        if dict(value) != spec.to_mapping():
+            raise DatasetContractError("Dataset build spec policy differs from schema v1")
+        return spec
 
 
 class ExclusionReason(StrEnum):

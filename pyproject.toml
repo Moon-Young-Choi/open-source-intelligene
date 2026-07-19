@@ -18,6 +18,7 @@ osi-pilot-report = "open_source_intelligene.pilot.report_cli:main"
 osi-corpus = "open_source_intelligene.corpus.cli:main"
 osi-corpus-collect = "open_source_intelligene.corpus.collect_cli:main"
 osi-lineage = "open_source_intelligene.evaluation.lineage_cli:main"
+osi-interview = "open_source_intelligene.interview.cli:main"
 
 [project.optional-dependencies]
 dev = [

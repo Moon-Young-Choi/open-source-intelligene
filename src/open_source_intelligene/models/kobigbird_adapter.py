@@ -90,6 +90,7 @@ class KoBigBirdDocumentEncoder(_ModuleBase):
             weights.model_id,
             revision=weights.revision,
             local_files_only=local_files_only,
+            use_safetensors=True,
         )
         return cls(tokenizer=tokenizer, model=model, weights=weights, config=config)
 

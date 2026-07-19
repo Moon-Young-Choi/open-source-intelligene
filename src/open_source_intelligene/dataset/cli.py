@@ -14,6 +14,13 @@ from ..artifacts import (
     parse_exact_source_lock,
 )
 from ..ingestion.config import configured_data_root
+from ..interview import InterviewSlicePlanV1
+from ..project_paths import (
+    repository_root,
+    require_artifact_path,
+    require_data_root,
+    require_processed_path,
+)
 from .builder import PersistedDatasetBuilder
 from .contracts import DatasetBuildSpecV1
 from .persistence import DatasetArtifactWriter
@@ -30,6 +37,15 @@ def _positive_integer(value: str) -> int:
 
 
 def _build_dataset(args: argparse.Namespace) -> None:
+    source_lock_path = args.source_lock.expanduser().resolve()
+    source_lock = parse_exact_source_lock(source_lock_path.read_bytes())
+    irvs_plan = InterviewSlicePlanV1.from_bytes(
+        (repository_root() / "configs" / "interview-research-slice.json").read_bytes()
+    )
+    is_interview_build = (
+        isinstance(source_lock, CorpusSourceLockV1)
+        and source_lock.corpus_plan_id == irvs_plan.plan_id
+    )
     data_root = (
         Path(args.data_root).expanduser()
         if args.data_root is not None
@@ -40,7 +56,10 @@ def _build_dataset(args: argparse.Namespace) -> None:
         if args.output_root is not None
         else data_root / "processed"
     )
-    source_lock = parse_exact_source_lock(Path(args.source_lock).read_bytes())
+    if is_interview_build:
+        require_artifact_path(source_lock_path, label="IRVS corpus source lock")
+        data_root = require_data_root(data_root)
+        output_root = require_processed_path(output_root, label="IRVS dataset output")
     loader = LockedArtifactLoader(PersistedArtifactReader(data_root))
     bundle = (
         loader.load_corpus(source_lock)

@@ -556,3 +556,140 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   `780d208eb0e674aa5cf1bc3e285ef1ea116cc430`. Exact next work is G1:
   implement canonical immutable `ExecutionPlanV1`, strict persisted-dataset
   gates, and sealed-label isolation before choosing dates or making source calls.
+
+## 2026-07-19 14:17 KST - IRVS scope lock and first integration boundary
+
+- Started the user-authorized DART × FSC Interview-Ready Research Vertical Slice
+  while preserving local G0 commit `ed92d1e` and the strict G1–G12 roadmap.
+- Added a canonical IRVS plan contract and checked-in plan ID
+  `4c15178d99722d4b0051c5fdeee39009700829857999b79a92abceb6ea8418da`.
+  The plan fixes result-blind listed-issuer hashing, disjoint 12/4/4 issuer
+  quotas, at most five receipts per issuer/partition, 100 selected documents,
+  CPU training, one model configuration, two baselines, and one test stage.
+- Initial compact dates were rejected before source calls because five-session
+  train and validation labels would cross the next partition. Moved train and
+  validation earlier and expanded only the market lookback start to 2023-09-04;
+  this keeps train/validation/test label windows separated rather than accepting
+  an origin-only leakage weakness.
+- Extended the existing corpus collector contract to admit a deterministic
+  selected document scope while retaining complete Y/K index evidence. Added
+  strict reuse of plan-bound FSC snapshot references, so the prior 156 snapshots
+  can be hash-verified and seeded into a new ledger without network calls; only
+  planned dates absent from that lock may use the FSC client.
+- Added the strict manifest-bound dataset reader, fixed entry-session split with
+  label purge and correction-family isolation, and audited train/validation
+  batching with test fail-closed. The reader restored the existing one-example
+  pilot using only its explicit build ID and manifest SHA; no provider row was
+  printed or copied.
+- The focused plan/collector checks pass six tests; the dataset/split/batching
+  related suite passes 27 tests; Ruff passes and `git diff --check` is clean for
+  those surfaces. The full suite reached 171 passes with only the expected
+  executable-code-lock drift, which remains root-owned until this implementation
+  batch is complete.
+- Audited the real encoder boundary without downloading weights. The pinned
+  KoBigBird snapshot is approximately 458 MB and CPU extraction is the material
+  runtime cost. The pinned PatchTST source publishes no compatible checkpoint;
+  DEC-019 therefore records it as a deterministic untrained frozen feature map,
+  never a pretrained model. No provider request, weight download, model fit,
+  test-label access, credential output, commit, or push occurred in this entry.
+
+### 14:26 KST correction
+
+- After the leakage-safe dates expanded the DART index interval to one month,
+  raised only the hard index-evidence cap from 80 pages/8,000 rows to 150
+  pages/15,000 rows before any provider call. The selected issuer/document scope
+  remains exactly 12/4/4 issuer slots and at most 100 documents; the external
+  request cap remains 500. The corrected immutable IRVS plan ID is
+  `a6d2007505dfab90146c4fb3ac8b1a1e4e0130570658a56fd33bc315dd366a33`.
+
+## 2026-07-19 14:51 KST - IRVS credential-free execution boundary completed
+
+- Completed the fixed pre-execution path from selected corpus evidence through
+  strict dataset restoration, retained-receipt correction lineage, label-purged
+  chronological split, frozen embeddings, head-only CPU training, aligned
+  predictions, two baselines, probabilistic metrics, SVGs, and a terminal report
+  manifest. No source/provider request, model-weight download, real fit, or test
+  evaluation occurred in this implementation entry.
+- The dataset reader verifies the exact build and manifest, losslessly restores
+  typed examples, and recomputes source/calendar/input/label invariants. Training
+  batching remains fail-closed for TEST. A separate inference-only batch type is
+  the sole fixed-test input surface.
+- Scoped correction-lineage collection now derives every receipt from the exact
+  restored dataset, rejects receipts outside successful documents or the locked
+  DART index, and reuses an exact lineage lock with zero viewer calls. The CLI
+  requires the externally reported lineage-lock ID.
+- Added real local KoBigBird safetensors identity/loading and a frozen PatchTST
+  random-feature identity at seed 1729. Cache IDs bind the plan, dataset
+  build/manifest, fixed split, correction registry, executable code, full
+  encoder identities, input hashes, tensor hashes, and support. Windows path
+  escape, symlinks, unexpected tree entries, stale code, changed inputs, and
+  resident-memory excess fail closed.
+- Added deterministic CPU smoke-fit and full head training with validation NLL
+  early stopping, gradient checks, tensor/time caps, and a head-only safetensors
+  checkpoint. Immutable training artifacts record the first runtime and strictly
+  reuse the same logical run when only repeat wall-clock time differs.
+- Added aligned TRAIN/VALIDATION/TEST inference, immutable validation/test
+  predictions, train-only zero-return and historical-mean baselines, horizon
+  NLL/CRPS/MAE/direction/80% coverage, deterministic plots, and a write-once
+  report path binding the entire local artifact chain. The PatchTST encoder is
+  explicitly recorded as deterministic and untrained, never pretrained.
+- Ruff and focused artifact/model checks pass. The full suite passes **214
+  tests** with only the expected stale executable-code-lock assertion; the lock
+  refresh and local implementation-boundary commit are the next actions. No
+  credential value, provider row/text, DART document, weight, checkpoint, push,
+  publication, or unrelated workspace content was exposed or changed.
+
+### 14:54 KST verification continuation
+
+- Refreshed the executable-code manifest to 94 package/config/dependency inputs,
+  tree SHA-256
+  `e3bfa5447336e4b4351555e4713dbbc0cc7a0f7289c99baedbb19c337b6d128b`,
+  and updated dependency metadata for the unchanged locked wheel set after
+  registering the `osi-interview` command.
+- The exact project verifier passed dependency integrity, both clean pinned
+  adjacent forks and LICENSE hashes, executable-lock verification, Ruff, **215
+  tests**, Git diff checks, and the locked Windows CPython 3.12.13 CPU runtime
+  inventory. This supersedes the pre-refresh 214-pass/stale-lock line above.
+
+### 14:56 KST count correction
+
+- The refreshed executable-code manifest contains 95 inputs, not 94 as stated
+  in the immediately preceding continuation; its tree SHA-256 is unchanged.
+
+### 15:06 KST provider-call gate hardening
+
+- A final independent review found no P0 source, model, shape, or artifact-chain
+  defect. Before any real call, added fail-closed project path policy: IRVS plan
+  and credentials must use the checked-in config and ignored `.env`; provider
+  data/datasets must stay below ignored `data/`; weights, caches, training,
+  predictions, evaluation, plots, and reports must stay below ignored
+  `artifacts/`. This protects extensionless Hugging Face blobs and
+  provider-derived JSONL from accidental `git add -A` exposure.
+- Exact interrupted embedding staging is now safely removed only after verifying
+  its deterministic name, real-directory type, and direct containment in the
+  cache root; a retry recomputes with count-only progress. Existing complete
+  caches still require full hash/input/identity verification.
+- Added a write-once TEST-stage lock bound to code, plan, dataset, split,
+  correction lineage, cache, training run/manifest, and checkpoint. It is
+  created before TEST targets are materialized; any repeat invocation fails
+  before reopening TEST. A process failure after opening is intentionally
+  fail-closed rather than silently evaluating again.
+- Focused path, TEST-stage, cache-restart, corpus, dataset, and lineage checks
+  pass 34 tests. The executable lock and full verifier must be refreshed once
+  more before the local implementation-boundary commit.
+
+### 15:10 KST final pre-execution verification
+
+- Refreshed the executable-code manifest to 96 inputs at tree SHA-256
+  `c8f0fd410bcde8c92cf5f75400adcd48d91e6a55beb654d53657004cd00a43e0`.
+- The exact verifier passed dependency integrity, clean pinned adjacent forks
+  and license hashes, executable-lock verification, Ruff, Git diff checks,
+  the locked Windows CPython 3.12.13 CPU inventory, and all **218 tests**.
+- The sole transient failure was a path-policy test whose `tmp_path` became an
+  allowed `data/` descendant under the verifier's isolated base directory. The
+  test now uses an explicit forbidden project location; the production path
+  policy was not weakened.
+- No credential value, provider payload, model weight, checkpoint, evaluation
+  result, publication, push, or unrelated workspace content was exposed or
+  changed. The next action is the local implementation-boundary commit, then
+  the fixed real IRVS execution.

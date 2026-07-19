@@ -31,6 +31,15 @@ from .lineage_collection import (
     CorrectionLineageCollector,
     LineageCollectionResult,
 )
+from .fixed_split import (
+    FIXED_ENTRY_SPLIT_POLICY_ID,
+    EntryDateSplitPlan,
+    FixedDatasetSplit,
+    FixedSplitAssignment,
+    FixedSplitExclusion,
+    FixedSplitExclusionReason,
+    build_fixed_dataset_split,
+)
 from .metrics import (
     HorizonMetricSummary,
     MarginalForecastRecord,
@@ -73,6 +82,12 @@ __all__ = [
     "CorrectionLineageCollector",
     "EvaluationContractError",
     "EvaluationPartition",
+    "EntryDateSplitPlan",
+    "FIXED_ENTRY_SPLIT_POLICY_ID",
+    "FixedDatasetSplit",
+    "FixedSplitAssignment",
+    "FixedSplitExclusion",
+    "FixedSplitExclusionReason",
     "HorizonMetricSummary",
     "MarginalForecastRecord",
     "LoadedCorrectionLineage",
@@ -90,6 +105,7 @@ __all__ = [
     "WalkForwardFold",
     "WalkForwardPlan",
     "build_walk_forward_plan",
+    "build_fixed_dataset_split",
     "compare_ablation_scores",
     "fit_scale_calibration",
     "run_long_only_replay",

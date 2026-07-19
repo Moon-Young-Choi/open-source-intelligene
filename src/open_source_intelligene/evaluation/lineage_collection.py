@@ -53,19 +53,39 @@ class CorrectionLineageCollector:
         self,
         corpus_source_lock: ExactSourceLock,
         *,
+        retained_rcept_nos: tuple[str, ...],
         maximum_requests: int,
         maximum_raw_bytes: int,
         existing_lock: CorrectionLineageLockV1 | None = None,
     ) -> LineageCollectionResult:
         if maximum_requests < 0 or maximum_raw_bytes <= 0:
             raise EvaluationContractError("Lineage collection budgets are invalid")
+        _validate_retained_scope(retained_rcept_nos)
+        document_receipts = {
+            document.rcept_no for document in corpus_source_lock.dart_documents
+        }
+        if not set(retained_rcept_nos) <= document_receipts:
+            raise EvaluationContractError(
+                "Retained lineage scope includes a receipt without a successful document"
+            )
         if isinstance(corpus_source_lock, SourceLockV1):
             bundle = self._source_loader.load(corpus_source_lock)
         elif isinstance(corpus_source_lock, CorpusSourceLockV1):
             bundle = self._source_loader.load_corpus(corpus_source_lock)
         else:  # pragma: no cover - ExactSourceLock is closed at type/runtime boundaries
             raise EvaluationContractError("Lineage collection needs an exact source lock")
-        disclosures = bundle.disclosures
+        disclosures_by_receipt = {
+            disclosure.rcept_no: disclosure for disclosure in bundle.disclosures
+        }
+        if len(disclosures_by_receipt) != len(bundle.disclosures):
+            raise EvaluationContractError("Locked DART index repeats a receipt")
+        if not set(retained_rcept_nos) <= set(disclosures_by_receipt):
+            raise EvaluationContractError(
+                "Retained lineage scope is absent from the exact locked DART index"
+            )
+        disclosures = tuple(
+            disclosures_by_receipt[rcept_no] for rcept_no in retained_rcept_nos
+        )
         marked = tuple(
             sorted(
                 item.rcept_no for item in disclosures if item.has_correction_marker
@@ -85,6 +105,10 @@ class CorrectionLineageCollector:
                 self._reader.resolve(item.raw).manifest.byte_count
                 for item in existing_lock.evidence
             )
+            if admitted_raw_bytes > maximum_raw_bytes:
+                raise EvaluationContractError(
+                    "Existing lineage raw evidence exceeds the admitted-byte budget"
+                )
             return self._result(
                 existing_lock,
                 loaded.registry,
@@ -176,4 +200,22 @@ class CorrectionLineageCollector:
             registry,
             summary,
             external_requests_this_run,
+        )
+
+
+def _validate_retained_scope(retained_rcept_nos: tuple[str, ...]) -> None:
+    if not isinstance(retained_rcept_nos, tuple) or not retained_rcept_nos:
+        raise EvaluationContractError(
+            "Lineage collection requires a non-empty retained receipt tuple"
+        )
+    if any(
+        not isinstance(rcept_no, str)
+        or len(rcept_no) != 14
+        or not rcept_no.isdigit()
+        for rcept_no in retained_rcept_nos
+    ):
+        raise EvaluationContractError("Retained lineage receipt number is invalid")
+    if retained_rcept_nos != tuple(sorted(set(retained_rcept_nos))):
+        raise EvaluationContractError(
+            "Retained lineage receipts must be uniquely sorted"
         )

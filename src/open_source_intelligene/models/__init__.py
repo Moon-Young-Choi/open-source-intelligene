@@ -27,6 +27,7 @@ from .document_chunks import (
     build_document_chunk_plan,
 )
 from .input_adapter import ModelInputAdapter
+from .batching import AuditedModelTrainingBatch, build_model_training_batches
 from .kobigbird_adapter import KoBigBirdAdapterConfig, KoBigBirdDocumentEncoder
 from .patchtst_adapter import PatchTSTAdapterConfig, PatchTSTMarketEncoder
 from .revisions import KOBIGBIRD_REVISION, KOBIGBIRD_WEIGHTS, PATCHTST_REVISION
@@ -36,6 +37,7 @@ __all__ = [
     "MARKET_CHANNEL_SCHEMA_VERSION",
     "MODEL_ADAPTER_CONTRACT_VERSION",
     "ComponentRevision",
+    "AuditedModelTrainingBatch",
     "DocumentBlockModelInput",
     "DocumentChunkConfig",
     "DocumentChunkPlan",
@@ -63,5 +65,6 @@ __all__ = [
     "PatchTSTAdapterConfig",
     "PatchTSTMarketEncoder",
     "build_document_chunk_plan",
+    "build_model_training_batches",
     "build_model_code_lock",
 ]

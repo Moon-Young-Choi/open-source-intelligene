@@ -3,18 +3,18 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from collections import Counter
-from dataclasses import dataclass, fields, is_dataclass
-from datetime import date, datetime
-from decimal import Decimal
-from enum import Enum
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Mapping
 
 from ..artifacts import CorpusSourceLockV1, ExactSourceLock, SourceLockV1
 from .contracts import DatasetBuildResult, DatasetContractError, ExclusionReason
+from .serialization import (
+    canonical_json_bytes,
+    canonical_json_lines,
+    dataset_json_value,
+)
 
 
 DATASET_OUTPUT_MANIFEST_SCHEMA_VERSION = 1
@@ -53,49 +53,6 @@ class PersistedDatasetBuild:
     directory: Path
     artifacts: tuple[DatasetOutputArtifact, ...]
     manifest: DatasetOutputArtifact
-
-
-def _canonical_json_bytes(value: object) -> bytes:
-    return (
-        json.dumps(
-            value,
-            ensure_ascii=False,
-            sort_keys=True,
-            separators=(",", ":"),
-        )
-        + "\n"
-    ).encode("utf-8")
-
-
-def _canonical_json_lines(values: tuple[object, ...]) -> bytes:
-    return b"".join(_canonical_json_bytes(value) for value in values)
-
-
-def _json_value(value: object) -> object:
-    if is_dataclass(value) and not isinstance(value, type):
-        return {
-            item.name: _json_value(getattr(value, item.name))
-            for item in fields(value)
-        }
-    if isinstance(value, datetime):
-        return value.isoformat()
-    if isinstance(value, date):
-        return value.isoformat()
-    if isinstance(value, Decimal):
-        return str(value)
-    if isinstance(value, Enum):
-        return _json_value(value.value)
-    if isinstance(value, Mapping):
-        if any(not isinstance(key, str) for key in value):
-            raise DatasetOutputContractError("Dataset JSON mappings require string keys")
-        return {key: _json_value(item) for key, item in value.items()}
-    if isinstance(value, (tuple, list)):
-        return [_json_value(item) for item in value]
-    if value is None or isinstance(value, (str, int, bool)):
-        return value
-    raise DatasetOutputContractError(
-        f"Unsupported deterministic dataset value: {type(value)!r}"
-    )
 
 
 def _artifact_record(
@@ -145,11 +102,11 @@ class DatasetArtifactWriter:
             )
 
         source_lock_bytes = source_lock.canonical_bytes()
-        build_spec_bytes = _canonical_json_bytes(result.build_spec.to_mapping())
-        example_values = tuple(_json_value(example) for example in result.examples)
-        exclusion_values = tuple(_json_value(exclusion) for exclusion in result.exclusions)
-        examples_bytes = _canonical_json_lines(example_values)
-        exclusions_bytes = _canonical_json_lines(exclusion_values)
+        build_spec_bytes = canonical_json_bytes(result.build_spec.to_mapping())
+        example_values = tuple(dataset_json_value(example) for example in result.examples)
+        exclusion_values = tuple(dataset_json_value(exclusion) for exclusion in result.exclusions)
+        examples_bytes = canonical_json_lines(example_values)
+        exclusions_bytes = canonical_json_lines(exclusion_values)
 
         exclusion_counts = Counter(exclusion.reason for exclusion in result.exclusions)
         quality_summary = {
@@ -166,7 +123,7 @@ class DatasetArtifactWriter:
                 for reason in ExclusionReason
             },
         }
-        quality_summary_bytes = _canonical_json_bytes(quality_summary)
+        quality_summary_bytes = canonical_json_bytes(quality_summary)
 
         payloads = (
             ("source-lock.json", source_lock_bytes, None),
@@ -187,7 +144,7 @@ class DatasetArtifactWriter:
             "calendar_fingerprint": result.calendar_fingerprint,
             "outputs": output_records,
         }
-        manifest_bytes = _canonical_json_bytes(manifest_value)
+        manifest_bytes = canonical_json_bytes(manifest_value)
 
         artifacts = tuple(
             self._persist(

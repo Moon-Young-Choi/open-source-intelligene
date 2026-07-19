@@ -12,7 +12,7 @@ from safetensors.torch import load as load_safetensors
 from safetensors.torch import save as save_safetensors
 from torch import Tensor
 
-from ..evaluation import EvaluationPartition
+from ..evaluation.selection import EvaluationPartition
 from .contracts import DocumentModelInput, MarketModelInput, ModelContractError
 from .torch_components import DisclosureMarketModel
 

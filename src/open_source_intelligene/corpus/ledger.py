@@ -26,7 +26,7 @@ from ..artifacts import (
     fsc_snapshot_from_mapping,
     fsc_snapshot_to_mapping,
 )
-from .contracts import CorpusPlanV1
+from .contracts import CorpusCollectionPlan
 
 
 COLLECTION_LEDGER_SCHEMA_VERSION = 1
@@ -304,7 +304,7 @@ class CollectionLedgerStore:
     def __init__(self, path: Path) -> None:
         self.path = path.expanduser().resolve()
 
-    def load_or_create(self, plan: CorpusPlanV1) -> CollectionLedgerV1:
+    def load_or_create(self, plan: CorpusCollectionPlan) -> CollectionLedgerV1:
         if self.path.exists():
             ledger = self._read()
             if ledger.plan_id != plan.plan_id:
@@ -355,7 +355,9 @@ class CollectionLedgerStore:
                 temporary.unlink()
 
 
-def validate_ledger_plan(ledger: CollectionLedgerV1, plan: CorpusPlanV1) -> None:
+def validate_ledger_plan(
+    ledger: CollectionLedgerV1, plan: CorpusCollectionPlan
+) -> None:
     """Reject completed units that were not preregistered by the exact plan."""
 
     if ledger.plan_id != plan.plan_id:
@@ -378,7 +380,7 @@ def validate_ledger_plan(ledger: CollectionLedgerV1, plan: CorpusPlanV1) -> None
 
 def finalize_source_lock(
     ledger: CollectionLedgerV1,
-    plan: CorpusPlanV1,
+    plan: CorpusCollectionPlan,
     loader: LockedArtifactLoader,
 ) -> CorpusSourceLockV1:
     """Finalize only a complete, artifact-verified, exactly accounted corpus."""
@@ -413,11 +415,17 @@ def finalize_source_lock(
         raise CollectionLedgerError("Corpus disclosure receipts are not globally unique")
     if ledger.usage.disclosures != len(receipts):
         raise CollectionLedgerError("Disclosure usage differs from verified locked rows")
+    selected = plan.select_disclosures(disclosures)
+    selected_receipts = {item.rcept_no for item in selected}
+    if not selected_receipts <= set(receipts):
+        raise CollectionLedgerError("Selected disclosure is absent from locked index rows")
     accounted = {item.rcept_no for item in ledger.dart_documents} | {
         item.rcept_no for item in ledger.document_failures
     }
-    if accounted != set(receipts):
-        raise CollectionLedgerError("Every disclosure must have one document outcome")
+    if accounted != selected_receipts:
+        raise CollectionLedgerError(
+            "Every selected disclosure must have exactly one document outcome"
+        )
     for document in ledger.dart_documents:
         loader.verify_document(document)
     for failure in ledger.document_failures:
@@ -443,7 +451,7 @@ def finalize_source_lock(
     return lock
 
 
-def _validate_budget(ledger: CollectionLedgerV1, plan: CorpusPlanV1) -> None:
+def _validate_budget(ledger: CollectionLedgerV1, plan: CorpusCollectionPlan) -> None:
     usage = ledger.usage
     budget = plan.budget
     comparisons = (
