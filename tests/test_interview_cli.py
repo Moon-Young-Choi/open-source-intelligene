@@ -52,3 +52,41 @@ def test_test_stage_lock_is_write_once_and_evaluate_requires_it(tmp_path: Path) 
                 "report.json",
             ]
         )
+
+
+def test_prepare_command_exists_and_cache_requires_its_receipt() -> None:
+    parser = build_parser()
+    context = [
+        "--plan",
+        "plan.json",
+        "--data-root",
+        "data",
+        "--dataset-output-root",
+        "processed",
+        "--dataset-build-id",
+        "a" * 64,
+        "--dataset-manifest-sha256",
+        "b" * 64,
+        "--lineage-lock",
+        "lineage.json",
+        "--lineage-lock-id",
+        "c" * 64,
+    ]
+    prepared = parser.parse_args(
+        ["prepare", *context, "--preflight-manifest", "preflight.json"]
+    )
+    assert prepared.command == "prepare"
+
+    with pytest.raises(SystemExit):
+        parser.parse_args(
+            [
+                "cache",
+                *context,
+                "--kobigbird-snapshot",
+                "weights",
+                "--patchtst-repo",
+                "patchtst",
+                "--cache-root",
+                "cache",
+            ]
+        )

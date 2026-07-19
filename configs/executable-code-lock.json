@@ -266,9 +266,9 @@
       "sha256": "f655b6bdc4fb3e277721c249fcef6ece60cc03d95b8390fe26f4153b9dc19b53"
     },
     {
-      "byte_count": 708,
+      "byte_count": 1013,
       "relative_path": "src/open_source_intelligene/interview/__init__.py",
-      "sha256": "d24e254161cc68c1750f05d91fc5ae8caa301595695e87ac360bc595567afc56"
+      "sha256": "eb4d6e1c5d3fa8111298147f4bd315264253a8582aa25ace41512fe5cdd63409"
     },
     {
       "byte_count": 3811,
@@ -276,9 +276,9 @@
       "sha256": "819d00e4c94d1ff56bcc84c469aae9db5de11bb9ae07b9452675a7689e7fed41"
     },
     {
-      "byte_count": 23627,
+      "byte_count": 27963,
       "relative_path": "src/open_source_intelligene/interview/cli.py",
-      "sha256": "762f74e942a1e0b9e5761a6c24ddfc61100a91ba69d5c09564b150d3590961b3"
+      "sha256": "24b6e171c3f85cea5d5c995685df7557971f5b78b770a2d87b598dd9bba6d2b5"
     },
     {
       "byte_count": 37953,
@@ -294,6 +294,11 @@
       "byte_count": 42425,
       "relative_path": "src/open_source_intelligene/interview/predictions.py",
       "sha256": "337285e51ed6d8c385365cc499ec2ce52c7b4bfdf71b675d5e12ec6e763a43d5"
+    },
+    {
+      "byte_count": 10559,
+      "relative_path": "src/open_source_intelligene/interview/preflight.py",
+      "sha256": "00132c07fd3cb7e154ffae12f7a1acbec465be1a8dda288d11c8c932621003e9"
     },
     {
       "byte_count": 16175,
@@ -483,5 +488,5 @@
   ],
   "schema_version": "1.0",
   "scope": "all package Python plus dependency and runtime-configuration inputs",
-  "tree_sha256": "bec1d84d81d1dfb3bab203df359837f1672b3ecb1d88c9b4c7e8fa8c7db53849"
+  "tree_sha256": "f6d21951da5e69dfa7658502dbd12b1dec3f1eadc523f793809a7f23d96aa8db"
 }

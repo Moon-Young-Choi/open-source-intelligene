@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from dataclasses import replace
 import hashlib
 import json
@@ -19,6 +20,7 @@ from ..models.embedding_cache import (
 )
 from ..models.cached_training import load_cached_head_checkpoint, train_cached_head
 from ..models.revisions import KOBIGBIRD_WEIGHTS
+from ..evaluation import EvaluationPartition, FixedSplitExclusionReason
 from ..project_paths import (
     require_artifact_path,
     require_data_root,
@@ -31,6 +33,11 @@ from .predictions import (
     InterviewPredictionArtifactWriter,
     PredictionArtifactIdentity,
     predict_cached_irvs5,
+)
+from .preflight import (
+    EmbeddingPreflightManifestV1,
+    read_embedding_preflight,
+    write_embedding_preflight,
 )
 from .training_artifacts import (
     InterviewTrainingArtifactReader,
@@ -50,7 +57,6 @@ from .runtime import (
     patchtst_config,
     verified_executable_code_sha256,
 )
-from ..evaluation.selection import EvaluationPartition
 
 
 def _print(value: object) -> None:
@@ -148,10 +154,93 @@ def _context(args: argparse.Namespace):
     )
 
 
+def _embedding_preflight(context, executable_code_sha256: str):
+    inputs = embedding_inputs(context)
+    split = context.split
+    supports = {
+        "train": tuple(sorted(item.observation_id for item in split.train)),
+        "validation": tuple(
+            sorted(item.observation_id for item in split.validation)
+        ),
+        "test": tuple(sorted(item.observation_id for item in split.test)),
+    }
+    expected_ids = tuple(sorted(value for values in supports.values() for value in values))
+    observed_ids = tuple(item.observation_id for item in inputs)
+    if observed_ids != expected_ids:
+        raise ValueError("Embedding preflight inputs differ from fixed split support")
+    exclusion_counts = Counter(item.reason.value for item in split.exclusions)
+    manifest = EmbeddingPreflightManifestV1(
+        plan_id=context.plan.plan_id,
+        corpus_source_lock_id=context.restored.source_lock.lock_id,
+        dataset_build_id=context.restored.build_id,
+        dataset_manifest_sha256=context.restored.manifest_sha256,
+        lineage_lock_id=context.lineage_lock_id,
+        correction_registry_id=split.correction_registry_id,
+        fixed_split_id=split.split_id,
+        fixed_split_policy_id=split.policy_id,
+        executable_code_sha256=executable_code_sha256,
+        train_observation_ids=supports["train"],
+        validation_observation_ids=supports["validation"],
+        test_observation_ids=supports["test"],
+        fixed_split_exclusion_counts=tuple(
+            (reason.value, exclusion_counts[reason.value])
+            for reason in sorted(FixedSplitExclusionReason, key=lambda item: item.value)
+        ),
+    )
+    return manifest, inputs
+
+
+def _prepare_embeddings(args: argparse.Namespace) -> None:
+    context = _context(args)
+    executable_code_sha256 = verified_executable_code_sha256()
+    manifest, inputs = _embedding_preflight(context, executable_code_sha256)
+    output = require_artifact_path(
+        args.preflight_manifest,
+        label="Embedding preflight manifest",
+    )
+    write_embedding_preflight(output, manifest)
+    _print(
+        {
+            "stage": "embedding-preflight-ready",
+            "preflight_id": manifest.preflight_id,
+            "embedding_support_sha256": manifest.embedding_support_sha256,
+            "plan_id": manifest.plan_id,
+            "dataset_build_id": manifest.dataset_build_id,
+            "lineage_lock_id": manifest.lineage_lock_id,
+            "correction_registry_id": manifest.correction_registry_id,
+            "fixed_split_id": manifest.fixed_split_id,
+            "executable_code_sha256": manifest.executable_code_sha256,
+            "partition_counts": {
+                "train": len(manifest.train_observation_ids),
+                "validation": len(manifest.validation_observation_ids),
+                "test": len(manifest.test_observation_ids),
+                "excluded": sum(dict(manifest.fixed_split_exclusion_counts).values()),
+            },
+            "embedding_input_count": len(inputs),
+            "preflight_manifest": str(output),
+            "next_stage": "fetch-kobigbird",
+        }
+    )
+
+
 def _build_cache(args: argparse.Namespace) -> None:
     context = _context(args)
     plan = context.plan
     executable_code_sha256 = verified_executable_code_sha256()
+    expected_preflight, inputs = _embedding_preflight(
+        context,
+        executable_code_sha256,
+    )
+    persisted_preflight = read_embedding_preflight(
+        require_artifact_path(
+            args.preflight_manifest,
+            label="Embedding preflight manifest",
+        )
+    )
+    if persisted_preflight.preflight_id != args.preflight_id:
+        raise ValueError("Embedding preflight differs from its external ID")
+    if persisted_preflight != expected_preflight:
+        raise ValueError("Embedding preflight is stale or belongs to another fixed split")
     if plan.encoder.patchtst_weight_policy != "deterministic-random-frozen/v1":
         raise ValueError("This IRVS runtime only permits the fixed untrained PatchTST policy")
     document_runtime = load_local_kobigbird_runtime(
@@ -163,7 +252,6 @@ def _build_cache(args: argparse.Namespace) -> None:
         config=patchtst_config(plan),
         seed=plan.encoder.patchtst_initialization_seed,
     )
-    inputs = embedding_inputs(context)
     spec = EmbeddingCacheBuildSpec(
         plan_id=plan.plan_id,
         dataset_build_id=context.restored.build_id,
@@ -191,6 +279,7 @@ def _build_cache(args: argparse.Namespace) -> None:
     _print(
         {
             "stage": "embedding-cache-complete",
+            "preflight_id": persisted_preflight.preflight_id,
             "plan_id": plan.plan_id,
             "dataset_build_id": context.restored.build_id,
             "split_id": context.split.split_id,
@@ -562,11 +651,21 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("--cache-dir", required=True, type=Path)
     fetch.set_defaults(handler=_fetch_kobigbird)
 
+    prepare = commands.add_parser(
+        "prepare",
+        help="Freeze and persist the exact split/input support before encoder work",
+    )
+    _add_context_arguments(prepare)
+    prepare.add_argument("--preflight-manifest", required=True, type=Path)
+    prepare.set_defaults(handler=_prepare_embeddings)
+
     cache = commands.add_parser(
         "cache",
         help="Build or strictly reuse frozen embeddings for the fixed split",
     )
     _add_context_arguments(cache)
+    cache.add_argument("--preflight-manifest", required=True, type=Path)
+    cache.add_argument("--preflight-id", required=True)
     cache.add_argument("--kobigbird-snapshot", required=True, type=Path)
     cache.add_argument("--patchtst-repo", required=True, type=Path)
     cache.add_argument("--cache-root", required=True, type=Path)

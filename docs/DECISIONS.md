@@ -398,3 +398,24 @@ each document to a receipt actually present in the hashed DART index pages.
 otherwise valid, source-locked missing-document exclusions. A prefix-equality
 rule invented by the reader rejected real provider evidence; the coverage rule
 retains fail-closed temporal validation without manufacturing dates.
+
+## DEC-021 — Require a code-bound embedding preflight receipt
+
+**Status:** accepted, 2026-07-19 15:41 KST<br>
+**Decision:** Frozen embedding extraction may begin only after a canonical,
+immutable preflight manifest binds the IRVS plan, corpus source lock, dataset
+build and manifest, correction-lineage lock and registry, fixed split, exact
+executable-code tree, partition observation support, and split-exclusion counts.
+The preflight command must first convert every retained example to its label-free
+encoder input boundary. It records hashes and opaque observation IDs, never raw
+document/market values or target values.
+
+The embedding-cache command requires the externally reported preflight ID and
+manifest. It reconstructs the full runtime context and label-free input support
+under the current code and rejects a missing, stale, drifted, or foreign receipt
+before loading KoBigBird or PatchTST.
+
+**Why:** A successful lineage/split console print is not a durable transition.
+Binding the exact pre-model support before expensive encoder work prevents a
+different dataset, correction registry, split, or code tree from silently
+entering the cache and gives the interview run one auditable handoff point.

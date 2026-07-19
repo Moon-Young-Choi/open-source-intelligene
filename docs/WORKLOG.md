@@ -763,3 +763,48 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   exclusions at its unchanged build and manifest IDs. No lineage viewer
   response, model download, embedding extraction, training, TEST-stage open,
   credential output, raw payload output, push, or publication occurred.
+
+### 15:38 KST retained lineage and fixed split completed
+
+- Collected only the correction-marked subset needed by the 38 retained dataset
+  receipts. Six official DART viewer requests admitted 312,912 raw bytes. The
+  immutable correction-lineage lock ID is
+  `0b1f8014e537e9b0b8b90e2776f767ceab539eb495f148550ed49de1989fd1e6`;
+  all 38 receipts are assigned under registry ID
+  `8266ce546559dd03fcce732c68296d5843b5bdfddda3bc6a257497c88fb2df56`.
+- Strictly restored the corpus, dataset, retained lineage, and fixed plan in one
+  runtime context. Split ID is
+  `b7cb3f5ad23c27d1481f86a9be06272b0ac1efebaa3f9050cf07f43261973df9`.
+  It retains train/validation/test support of **23/7/8**, has zero label-boundary,
+  outside-window, or earlier-family exclusion, and exceeds the fixed 12/3/3
+  minimums without changing the plan.
+- No model weight was downloaded, no embedding or fit was computed, and no
+  TEST prediction/metric stage was opened. The next implementation action is a
+  write-once, code-bound embedding preflight manifest required by the cache CLI.
+
+### 15:41 KST embedding-preflight execution gate implemented
+
+- Added canonical `EmbeddingPreflightManifestV1` with strict canonical parsing,
+  ID/support digest reproduction, partition disjointness, complete exclusion
+  counts, symlink rejection, and immutable exact-write reuse. It binds plan,
+  source, dataset, lineage, registry, split, and executable-code identities but
+  contains no provider values or targets.
+- Added `osi-interview prepare`. It restores every pre-model artifact, rebuilds
+  the fixed split, converts all retained examples to label-free encoder inputs,
+  and writes the preflight receipt. `osi-interview cache` now requires the
+  manifest plus external preflight ID and rejects drift before loading either
+  encoder.
+- Ruff and 31 focused plan/dataset/lineage/preflight/CLI tests pass. No model
+  download or embedding execution occurred. The executable-code lock and full
+  verifier remain to be refreshed before the real preflight receipt is created.
+
+### 15:43 KST embedding-preflight gate verification
+
+- Refreshed the executable-code manifest to 97 inputs at tree SHA-256
+  `f6d21951da5e69dfa7658502dbd12b1dec3f1eadc523f793809a7f23d96aa8db`.
+- The exact verifier passed dependency integrity, clean pinned adjacent forks
+  and license hashes, executable-lock verification, Ruff, Git diff checks, the
+  locked Windows CPython 3.12.13 CPU inventory, and all **225 tests**.
+- No model snapshot, tokenizer, encoder state, embedding tensor, fit, or TEST
+  result was created. The next action is to commit this code boundary and create
+  the actual immutable preflight receipt from the already fixed 23/7/8 split.
