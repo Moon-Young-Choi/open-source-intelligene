@@ -838,3 +838,195 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   embedding-cache directory exists. The implementation is intentionally stopped
   at the requested boundary: the next operation is the documented pinned model
   fetch, followed by the preflight-required cache command.
+
+## 2026-07-19 16:17 KST - IBM Granite PatchTST compatibility audit
+
+- Performed a non-adopting compatibility audit before official embedding
+  extraction. Resolved `ibm-granite/granite-timeseries-patchtst` to immutable
+  revision `7fe295d8bc8fbac8041b60ab351882634165517f` with Apache-2.0 model-card
+  metadata and downloaded its four required public files only under ignored
+  `artifacts/model-audits/`. The 2,472,368-byte safetensors file hashes to
+  `c7fca6ed95f1b0c2be80f421f100ad744b0334b598b1fbacd4f5a5e01afdcc4f`.
+- Loaded the original `PatchTSTForPrediction` under the locked Python 3.12.13,
+  PyTorch 2.7.0 CPU, Transformers 4.57.1 runtime with zero missing, unexpected,
+  mismatched, or errored key. The checkpoint contains 70 base-model tensors and
+  only two forecast-head tensors.
+- Verified a 60-session adaptation with both eight and sixteen channels. No
+  learned parameter conflicts; the sole shape change is a non-trainable
+  sinusoidal position table from 43 to six rows. A deterministic adapter can
+  retain the checkpoint CLS row plus the final five patch-position rows. Channel
+  duplication and permutation checks were exact, outputs were finite and
+  bitwise deterministic, and every encoder parameter was frozen.
+- Exercised only the 38 label-free preflight market inputs. Across 2,280 sessions
+  all eight raw channels had zero missing values. The eight-channel output was
+  `[38, 8, 6, 128]`; the sixteen-channel variant added only constant redundant
+  mask-channel states. No target, validation metric, TEST metric, training, or
+  official cache was used or created.
+- Connected the flattened `[38, 48, 128]` state to the existing fusion and
+  Gaussian decoder. It produced finite `[38, 3]` means and positive-definite
+  `[38, 3, 3]` scales. A one-thread full-support encoder pass took approximately
+  0.17 seconds; the complete multi-model audit peaked at approximately 765 MB,
+  below the 8 GiB IRVS budget.
+- Recorded the technical pass and rejected shortcuts in
+  `docs/IBM_PATCHTST_COMPATIBILITY_AUDIT.md`. DEC-019, the checked-in plan,
+  executable-code lock, preflight, corpus, dataset, lineage, split, and official
+  embedding boundary remain unchanged. Adoption would require a new
+  parent-bound model amendment and regenerated preflight before results.
+
+## 2026-07-19 19:18 KST - Frozen encoder cache completed
+
+- Adopted the audited IBM PatchTST pre-head encoder through DEC-022 and
+  parent-bound amendment
+  `7b1f2c725e967c3a28e872bf7bbdcae8c9d400998f0011b16df5a2462bbda20a`.
+  The amendment pins the exact IBM files, keeps the forecast head absent,
+  freezes both encoders, and retains KoBigBird inference chunk batch size one.
+- Performed a label-free size audit over the fixed 38-example split. The support
+  contained 1,319 KoBigBird chunks; the 916-chunk VALIDATION and 186-chunk TRAIN
+  outliers accounted for 1,102. Fixed a 32-chunk resource ceiling before any
+  validation or TEST metric and excluded those two observations without
+  truncation. Corpus, dataset, lineage, and fixed split IDs remain unchanged;
+  encoder support is now 22/6/8, 36 observations, 217 chunks, maximum 26.
+- Refreshed the 100-input executable-code lock to
+  `50387fbb09d209e1ff46afc7b33700a06e1e1212f5540febda6d0d9570d6ac21`.
+  The exact verifier passed dependency and adjacent-fork integrity, Ruff, Git
+  diff checks, the locked CPU runtime, and all **227 tests**.
+- Created immutable preflight
+  `30e8ce05ae50b8fcc9cc3f8ec1f59e1abf8960b8fb6b852ada2bd7beed77c780`
+  on support digest
+  `347d27880bd28ffb1706f6c445a38ba05304e54277919b54072553aa20304b94`.
+  Built all 36 KoBigBird and IBM PatchTST embedding pairs with per-observation
+  progress, zero truncation, and no restart under cache ID
+  `c4cadb1f125d7cdc1361d084a0188eaafa88f955e8fd641b2f944ed8d8b9cd6d`;
+  its manifest hashes to
+  `4c2062f2d630a838550826e8f9b90acd6774864d4ee5809ed37b5adb853de261`.
+- Strict cache restoration and a target-free head-only smoke passed. The head
+  produced finite `[4,3]` means and `[4,3,3]` positive-diagonal Gaussian scales
+  with 3,631,370 trainable parameters and no encoder state in the checkpoint
+  boundary. Fixed TRAIN/VALIDATION/TEST samples re-encoded bitwise identically
+  for both encoder states and masks.
+- Audited the 39-file, 21,358,227-byte cache. All document states have hidden
+  width 768, every market state is `[48,128]`, both excluded IDs are absent,
+  and metadata contains no raw text, market values, labels, targets,
+  credentials, or API keys. No training, validation metric, TEST label,
+  prediction, metric, commit, push, or publication occurred. Stage 4 CPU head
+  training is the exact next action.
+
+## 2026-07-19 19:48 KST - Decoder-independent cache compatibility
+
+- Added canonical compatibility receipt
+  `0d1e3047525471a67d98f87aa886beae8bd957d0e754c9c0c36aff407a2a9227`
+  for the existing 36-observation cache. It retains the cache's legacy global
+  code identity and separately binds its manifest, build spec, support, encoder
+  identities, and encoder/cache code boundary
+  `ee228d5b59a5f9f6012bd0b433076b21a9554dde4296e72f114fbb4944dcf55b`.
+- Replaced the cache loader's current-global-code equality check with the new
+  strict receipt check. Decoder, fusion, slot, training, and reporting changes
+  can now reuse the immutable embeddings; any selected encoder/cache-code drift
+  or cache/receipt tampering is rejected. `verify-cache`, `train`, and
+  `evaluate` require the exact checked-in receipt and report its identity.
+- Verified that a decoder-only file change leaves the encoder/cache lock stable,
+  a selected encoder change alters it, and receipt, cache-manifest, and
+  encoder-code tampering fail closed. The actual ignored cache strictly restored
+  all 36 entries under the receipt and repeated the target-free head smoke with
+  finite `[4,3]` means, positive-diagonal `[4,3,3]` scales, no encoder state,
+  and `target_accessed=false`.
+- Refreshed the 102-input executable-code lock to
+  `07fea9d8bb6f444b9d3a9acf921223c142417b21fffc2e6ea40d430cee165583`.
+  No encoder was rerun, no cache artifact was changed, and no training,
+  validation metric, TEST label, TEST prediction, or TEST metric was opened.
+
+## 2026-07-19 20:06 KST - Stage 4 CPU head training complete
+
+- The first authorized Stage 4 invocation stopped before artifact publication
+  because its four-epoch smoke gate compared TRAIN loss even though checkpoint
+  selection uses VALIDATION NLL. Reproduction on the fixed first TRAIN and
+  VALIDATION batches showed transient TRAIN loss `1.31 -> 97.37 -> 50.41 ->
+  9.08` while VALIDATION NLL improved `133.67 -> 52.09 -> 9.01 -> 4.72`.
+  Aligned only the smoke acceptance criterion with the already fixed checkpoint
+  criterion; seed, optimizer, decoder, supports, and all model hyperparameters
+  remain unchanged. A regression test covers the transient-TRAIN-loss case.
+- Refreshed the 102-input executable-code lock to
+  `2c43518275a14d0139c838f69272e271b76e032fca0a413cf3f057d61d2be907`.
+  The decoder-independent cache receipt remained unchanged and strictly
+  accepted the original 36-observation cache after this orchestration-only
+  revision, directly proving the intended compatibility boundary.
+- Trained the fixed 3,631,370-parameter head on 22 TRAIN observations and used
+  six VALIDATION observations for checkpoint selection. Run
+  `3741d772d475950933688d64cf9cc07e801654bef8ef20d76e8dede3ac2baa09`
+  selected epoch 15 at VALIDATION NLL `-3.264897584915161`, stopped early after
+  22 recorded epochs, and took 8.39685790000658 seconds for the main CPU fit.
+- Persisted canonical manifest
+  `aa35cdd6a8167d43f6eef16fc2d2bcd15148c384e48d1ce3b714197e205c8edf`
+  and 14,528,080-byte checkpoint
+  `6c073c6c5fd5305b32393f6f3b0a356d7e2fa88a58b939b775bfb382dc6fc2b3`.
+  Strict independent restoration verified all 27 finite float32 tensors and
+  exact parameter count: 3,548,161 slot, 82,624 fusion, 585 Gaussian decoder,
+  and zero encoder tensors.
+- Reloaded the best checkpoint and ran a VALIDATION-only pre-TEST forward smoke:
+  finite `[4,3]` means, positive-diagonal `[4,3,3]` scales, and no TEST batch
+  construction. TEST lock, prediction, evaluation, plot, and report paths all
+  remain absent. The exact parsed Stage 5 command is now documented; no TEST
+  label, prediction, or metric was opened.
+- The exact project verifier passed dependency integrity, clean pinned adjacent
+  forks and license hashes, the executable-code lock, Ruff, Git diff integrity,
+  the locked CPU inventory, and all **232 tests**.
+
+## 2026-07-19 20:15 KST - Stage 5 single fixed TEST complete
+
+- Reconfirmed that the run-specific TEST lock, prediction, evaluation, plot,
+  and report paths were absent, while Stage 4 training run
+  `3741d772d475950933688d64cf9cc07e801654bef8ef20d76e8dede3ac2baa09`
+  and executable code lock
+  `2c43518275a14d0139c838f69272e271b76e032fca0a413cf3f057d61d2be907`
+  remained exact. Executed the documented evaluation command once.
+- Wrote upstream-bound TEST-stage lock
+  `aee554f7b441e1381e3137dc1bac5e3c75295e5053fcc82ed765157d55a0dc6f`
+  before materializing the fixed eight TEST rows. Persisted prediction artifact
+  `d1c1fdd6d0ba5d68f8b972aa11d540f8e2a52daefeb9deff39b5a1b79594cb5c`,
+  evaluation result
+  `28eab5ed28d8a892805d5bc7a673fa1cdc6a95b7a41a0552c83659999ba4da66`,
+  and report
+  `da6568f13d6b7d12dee962833251438cebed5b39b43c985115d9792b8fc3d28f`.
+- Strictly restored the exact 22 TRAIN actual, six VALIDATION prediction, and
+  eight TEST prediction rows. Independently verified canonical report/result
+  IDs, prediction and evaluation manifest hashes, TEST-lock ID/hash, all 12 SVG
+  byte counts and hashes, distinct support digests, and marker
+  `single-test-evaluation-after-validation/v1`. Reissuing the same command was
+  rejected before TEST reopening.
+- On fixed TEST, the model's three-horizon averages are NLL `-0.9690`, CRPS
+  `0.04285`, MAE `0.04839`, direction accuracy `0.2917`, and 80%-interval
+  coverage `1.0`. It does not beat either zero-return or train-historical-mean
+  baselines on NLL, CRPS, or MAE; direction accuracy ties zero-return overall
+  and trails the train mean. The result is recorded as a bounded negative
+  performance result, not reinterpreted or tuned after TEST.
+- The exact post-TEST verifier passed dependency integrity, clean pinned
+  adjacent forks and license hashes, executable-code lock, Ruff, Git diff
+  integrity, locked CPU inventory, and all **232 tests**.
+
+## 2026-07-19 20:50 KST - Stage 6 interview delivery packaged
+
+- Added `docs/INTERVIEW_PACKAGE_KO.md` with a one-sentence definition,
+  30-second and two-minute narratives, end-to-end flow, fixed result, honest
+  limitations, expected questions, forbidden claims, and next-experiment
+  priorities.
+- Derived the implemented tensor algebra directly from code and frozen cache:
+  raw market `[60,8]`, IBM pre-head `[8,6,128]`, flattened market `[48,128]`,
+  variable document `[B_i,768]` with actual `B_i=16..785`, slot attention
+  `[n,4,B_*]`, market attention `[n,4,48]`, fused `[n,64]`, mean `[n,3]`, and
+  Cholesky `[n,3,3]`. Recorded all matrix dimensions, equations, objective, and
+  exact `3,548,161 + 82,624 + 585 = 3,631,370` parameter derivation.
+- Added `docs/INTERVIEW_RUNBOOK_KO.md` with a read-only quick start, environment
+  verifier, exact cache smoke command, plot commands, artifact map, TEST replay
+  prohibitions, backup/troubleshooting guidance, and the gated sequence for a
+  separately isolated new experiment.
+- Added read-only `scripts/show_interview_result.ps1`. It requires the fixed
+  report/evaluation/TEST/training IDs and prints the complete horizon-by-method
+  TEST table without invoking an encoder, trainer, network client, or evaluator.
+  Executed it successfully against the frozen local result.
+- Linked the package and runbook from the root README and Stage 5 handoff. The
+  bounded IRVS is now complete through Stage 6; the strict G1–G12 MVP remains a
+  separate future scope.
+- Cross-checked every documented shape and component parameter count against the
+  frozen cache and training manifest. The exact final verifier passed dependency
+  integrity, adjacent-fork/license hashes, executable-code lock, Ruff, Git diff
+  integrity, CPU inventory, and all **232 tests**.

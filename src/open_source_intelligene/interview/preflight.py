@@ -13,7 +13,7 @@ from ..evaluation import FIXED_ENTRY_SPLIT_POLICY_ID, FixedSplitExclusionReason
 from .contracts import InterviewPlanError
 
 
-EMBEDDING_PREFLIGHT_SCHEMA_VERSION = 1
+EMBEDDING_PREFLIGHT_SCHEMA_VERSION = 2
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _PARTITIONS = ("train", "validation", "test")
 _EXCLUSION_REASONS = tuple(sorted(reason.value for reason in FixedSplitExclusionReason))
@@ -56,6 +56,7 @@ class EmbeddingPreflightManifestV1:
     correction_registry_id: str
     fixed_split_id: str
     executable_code_sha256: str
+    encoder_amendment_id: str
     train_observation_ids: tuple[str, ...]
     validation_observation_ids: tuple[str, ...]
     test_observation_ids: tuple[str, ...]
@@ -72,6 +73,7 @@ class EmbeddingPreflightManifestV1:
             ("correction registry ID", self.correction_registry_id),
             ("fixed split ID", self.fixed_split_id),
             ("executable code SHA-256", self.executable_code_sha256),
+            ("encoder amendment ID", self.encoder_amendment_id),
         ):
             _require_sha256(name, value)
         if self.fixed_split_policy_id != FIXED_ENTRY_SPLIT_POLICY_ID:
@@ -129,6 +131,7 @@ class EmbeddingPreflightManifestV1:
             "fixed_split_id": self.fixed_split_id,
             "fixed_split_policy_id": self.fixed_split_policy_id,
             "executable_code_sha256": self.executable_code_sha256,
+            "encoder_amendment_id": self.encoder_amendment_id,
             "partition_observation_ids": {
                 "train": list(self.train_observation_ids),
                 "validation": list(self.validation_observation_ids),
@@ -162,6 +165,7 @@ class EmbeddingPreflightManifestV1:
             "fixed_split_id",
             "fixed_split_policy_id",
             "executable_code_sha256",
+            "encoder_amendment_id",
             "partition_observation_ids",
             "fixed_split_exclusion_counts",
             "embedding_support_sha256",
@@ -194,6 +198,7 @@ class EmbeddingPreflightManifestV1:
             fixed_split_id=str(value["fixed_split_id"]),
             fixed_split_policy_id=str(value["fixed_split_policy_id"]),
             executable_code_sha256=str(value["executable_code_sha256"]),
+            encoder_amendment_id=str(value["encoder_amendment_id"]),
             train_observation_ids=tuple(str(item) for item in partitions["train"]),
             validation_observation_ids=tuple(
                 str(item) for item in partitions["validation"]

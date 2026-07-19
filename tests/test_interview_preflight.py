@@ -24,6 +24,7 @@ def _manifest() -> EmbeddingPreflightManifestV1:
         correction_registry_id="6" * 64,
         fixed_split_id="7" * 64,
         executable_code_sha256="8" * 64,
+        encoder_amendment_id="9" * 64,
         train_observation_ids=("a" * 64,),
         validation_observation_ids=("b" * 64,),
         test_observation_ids=("c" * 64,),
@@ -56,7 +57,7 @@ def test_embedding_preflight_rejects_partition_overlap_and_drift(tmp_path: Path)
 
     path = tmp_path / "embedding-preflight.json"
     write_embedding_preflight(path, manifest)
-    changed = replace(manifest, executable_code_sha256="9" * 64)
+    changed = replace(manifest, executable_code_sha256="d" * 64)
     with pytest.raises(InterviewPlanError, match="differs"):
         write_embedding_preflight(path, changed)
 

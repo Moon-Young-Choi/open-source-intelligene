@@ -66,6 +66,24 @@ set. See [the reproducibility runbook](docs/REPRODUCIBILITY.md) for exact runtim
 fork, weight, and Windows long-path details. The parent workspace bootstrap is a
 legacy convenience entry point and is not the reproducibility authority.
 
+## Interview result quick start
+
+The bounded DART × FSC interview vertical slice has completed its single fixed
+TEST evaluation. From the repository root, inspect the frozen local result
+without rerunning training or TEST:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\show_interview_result.ps1
+```
+
+Read the [Korean interview package](docs/INTERVIEW_PACKAGE_KO.md) for the
+architecture, matrix shapes, parameter derivation, result interpretation, and
+expected questions. Read the [Korean operator runbook](docs/INTERVIEW_RUNBOOK_KO.md)
+for exact verification commands, plots, artifact paths, safety rules, backup,
+and isolated-new-experiment procedure. The fixed model does not beat its two
+simple TEST baselines; the valid deliverable is the audited end-to-end research
+cycle and its explicit negative-result interpretation.
+
 ## Official DART × Financial Services Commission price-data boundary
 
 The source/PiT mechanical vertical slice is implemented without a scraped

@@ -32,6 +32,30 @@ def require_plan_path(path: Path) -> Path:
     return target
 
 
+def require_encoder_amendment_path(path: Path) -> Path:
+    target = _require_within(
+        path,
+        repository_root() / "configs",
+        label="Encoder amendment path",
+    )
+    if target.name != "interview-ibm-patchtst-amendment.json":
+        raise ProjectPathError("IRVS commands require the checked-in encoder amendment")
+    return target
+
+
+def require_cache_compatibility_path(path: Path) -> Path:
+    target = _require_within(
+        path,
+        repository_root() / "configs",
+        label="Cache compatibility path",
+    )
+    if target.name != "interview-embedding-cache-compatibility.json":
+        raise ProjectPathError(
+            "IRVS commands require the checked-in cache compatibility receipt"
+        )
+    return target
+
+
 def require_data_root(path: Path) -> Path:
     target = path.expanduser().resolve()
     expected = (repository_root() / "data").resolve()

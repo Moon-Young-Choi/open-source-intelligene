@@ -33,8 +33,15 @@ from .contracts import (
     PretrainedWeightRevision,
 )
 from .kobigbird_adapter import KoBigBirdAdapterConfig, KoBigBirdDocumentEncoder
+from .ibm_patchtst_adapter import (
+    IBMGranitePatchTSTAdapterConfig,
+    IBMGranitePatchTSTMarketEncoder,
+)
 from .patchtst_adapter import PatchTSTAdapterConfig, PatchTSTMarketEncoder
 from .revisions import (
+    IBM_PATCHTST_REVISION,
+    IBM_PATCHTST_WEIGHT_POLICY_V1,
+    IBM_PATCHTST_WEIGHTS,
     KOBIGBIRD_REVISION,
     KOBIGBIRD_WEIGHTS,
     PATCHTST_REVISION,
@@ -53,6 +60,12 @@ _KOBIGBIRD_REQUIRED_FILES = (
     "tokenizer.json",
     "tokenizer_config.json",
     "vocab.txt",
+)
+_IBM_PATCHTST_REQUIRED_FILES = (
+    "README.md",
+    "config.json",
+    "generation_config.json",
+    "model.safetensors",
 )
 _CACHE_TENSOR_NAMES = (
     "document_states",
@@ -225,6 +238,7 @@ class FrozenEncoderIdentity:
         if self.weight_policy not in (
             KOBIGBIRD_WEIGHT_POLICY_V1,
             PATCHTST_WEIGHT_POLICY_V1,
+            IBM_PATCHTST_WEIGHT_POLICY_V1,
         ):
             raise ModelContractError("Unsupported frozen encoder weight policy")
         try:
@@ -252,7 +266,7 @@ class FrozenEncoderIdentity:
             )
             if self.state_sha256 != model_file.sha256:
                 raise ModelContractError("KoBigBird state hash differs from model.safetensors")
-        else:
+        elif self.weight_policy == PATCHTST_WEIGHT_POLICY_V1:
             if self.model_id is not None:
                 raise ModelContractError("Random PatchTST cannot claim a pretrained model ID")
             if self.weight_revision is not None:
@@ -263,6 +277,22 @@ class FrozenEncoderIdentity:
                 raise ModelContractError("PatchTST initialization must be one local safetensors")
             if self.state_sha256 != self.files[0].sha256:
                 raise ModelContractError("PatchTST state hash differs from its safetensors")
+        else:
+            if self.component_revision != IBM_PATCHTST_REVISION:
+                raise ModelContractError("IBM PatchTST component revision differs")
+            if self.model_id != IBM_PATCHTST_WEIGHTS.model_id:
+                raise ModelContractError("IBM PatchTST model ID differs")
+            if self.weight_revision != IBM_PATCHTST_WEIGHTS.revision:
+                raise ModelContractError("IBM PatchTST weight revision differs")
+            if self.initialization_seed is not None:
+                raise ModelContractError("Pretrained IBM PatchTST cannot have an init seed")
+            if paths != list(_IBM_PATCHTST_REQUIRED_FILES):
+                raise ModelContractError("IBM PatchTST identity file manifest differs")
+            model_file = next(
+                value for value in self.files if value.relative_path == "model.safetensors"
+            )
+            if self.state_sha256 != model_file.sha256:
+                raise ModelContractError("IBM PatchTST state hash differs from safetensors")
 
     @property
     def identity_id(self) -> str:
@@ -438,6 +468,56 @@ def build_deterministic_patchtst_runtime(
     )
 
 
+def build_ibm_patchtst_local_identity(
+    snapshot_root: Path,
+    *,
+    config: IBMGranitePatchTSTAdapterConfig = IBMGranitePatchTSTAdapterConfig(),
+) -> FrozenEncoderIdentity:
+    """Hash the exact external IBM snapshot without copying it into the cache."""
+
+    try:
+        root = snapshot_root.expanduser().resolve(strict=True)
+    except OSError as error:
+        raise ModelContractError("IBM PatchTST local snapshot is absent") from error
+    if not root.is_dir() or root.is_symlink():
+        raise ModelContractError("IBM PatchTST snapshot must be a real directory")
+    files = tuple(
+        FileIdentity.from_path(root / name, relative_path=name)
+        for name in _IBM_PATCHTST_REQUIRED_FILES
+    )
+    model_file = root / "model.safetensors"
+    tensors = _load_safetensors(model_file.read_bytes())
+    if len(tensors) != 72:
+        raise ModelContractError("IBM PatchTST checkpoint tensor count differs")
+    _, tensor_manifest_sha256 = _tensor_manifest(tensors)
+    state_file = next(item for item in files if item.relative_path == "model.safetensors")
+    return FrozenEncoderIdentity(
+        component_revision=IBM_PATCHTST_REVISION,
+        weight_policy=IBM_PATCHTST_WEIGHT_POLICY_V1,
+        configuration_json=_canonical_configuration(asdict(config)),
+        model_id=IBM_PATCHTST_WEIGHTS.model_id,
+        weight_revision=IBM_PATCHTST_WEIGHTS.revision,
+        initialization_seed=None,
+        state_sha256=state_file.sha256,
+        tensor_manifest_sha256=tensor_manifest_sha256,
+        files=files,
+    )
+
+
+def load_local_ibm_patchtst_runtime(
+    snapshot_root: Path,
+    *,
+    config: IBMGranitePatchTSTAdapterConfig = IBMGranitePatchTSTAdapterConfig(),
+) -> FrozenEncoderRuntime:
+    identity = build_ibm_patchtst_local_identity(snapshot_root, config=config)
+    encoder = IBMGranitePatchTSTMarketEncoder.from_local_snapshot(
+        snapshot_root,
+        config=config,
+    )
+    _freeze(encoder)
+    return FrozenEncoderRuntime(encoder=encoder, identity=identity)
+
+
 def build_kobigbird_local_identity(
     snapshot_root: Path,
     *,
@@ -498,7 +578,11 @@ def load_local_kobigbird_runtime(
     except ImportError as error:  # pragma: no cover - model extra required for IRVS
         raise ModelContractError("Install the model extra before loading KoBigBird") from error
     root = snapshot_root.resolve(strict=True)
-    tokenizer = AutoTokenizer.from_pretrained(str(root), local_files_only=True)
+    tokenizer = AutoTokenizer.from_pretrained(
+        str(root),
+        local_files_only=True,
+        use_fast=False,
+    )
     model = AutoModel.from_pretrained(
         str(root),
         local_files_only=True,
@@ -526,6 +610,7 @@ class EmbeddingCacheBuildSpec:
     document_encoder: FrozenEncoderIdentity
     market_encoder: FrozenEncoderIdentity
     maximum_tensor_bytes_per_observation: int
+    encoder_amendment_id: str | None = None
     schema_version: int = EMBEDDING_CACHE_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
@@ -548,8 +633,17 @@ class EmbeddingCacheBuildSpec:
             raise ModelContractError("Cache tensor-byte budget must be positive")
         if self.document_encoder.weight_policy != KOBIGBIRD_WEIGHT_POLICY_V1:
             raise ModelContractError("Document cache encoder must use pinned KoBigBird")
-        if self.market_encoder.weight_policy != PATCHTST_WEIGHT_POLICY_V1:
-            raise ModelContractError("Market cache encoder must use deterministic random PatchTST")
+        if self.market_encoder.weight_policy not in {
+            PATCHTST_WEIGHT_POLICY_V1,
+            IBM_PATCHTST_WEIGHT_POLICY_V1,
+        }:
+            raise ModelContractError("Market cache encoder uses an unsupported policy")
+        if self.market_encoder.weight_policy == IBM_PATCHTST_WEIGHT_POLICY_V1:
+            if self.encoder_amendment_id is None:
+                raise ModelContractError("IBM cache requires an encoder amendment ID")
+            _require_sha256("encoder amendment id", self.encoder_amendment_id)
+        elif self.encoder_amendment_id is not None:
+            raise ModelContractError("Random PatchTST cache cannot claim an amendment")
 
     @property
     def spec_id(self) -> str:
@@ -570,6 +664,7 @@ class EmbeddingCacheBuildSpec:
             "maximum_tensor_bytes_per_observation": (
                 self.maximum_tensor_bytes_per_observation
             ),
+            "encoder_amendment_id": self.encoder_amendment_id,
         }
 
     @classmethod
@@ -589,6 +684,7 @@ class EmbeddingCacheBuildSpec:
                 "document_encoder",
                 "market_encoder",
                 "maximum_tensor_bytes_per_observation",
+                "encoder_amendment_id",
             },
         )
         observation_ids = value["observation_ids"]
@@ -611,6 +707,11 @@ class EmbeddingCacheBuildSpec:
             market_encoder=FrozenEncoderIdentity.from_mapping(market),
             maximum_tensor_bytes_per_observation=int(
                 value["maximum_tensor_bytes_per_observation"]
+            ),
+            encoder_amendment_id=(
+                None
+                if value["encoder_amendment_id"] is None
+                else str(value["encoder_amendment_id"])
             ),
         )
 
@@ -1135,12 +1236,13 @@ class FrozenEmbeddingCacheReader:
                 or _sha256_file(path) != identity.sha256
             ):
                 raise ModelContractError("Embedding cache artifact bytes differ from manifest")
-        patch_state_path = root / manifest.spec.market_encoder.files[0].relative_path
-        _, patch_tensor_manifest = _tensor_manifest(
-            _load_safetensors(patch_state_path.read_bytes())
-        )
-        if patch_tensor_manifest != manifest.spec.market_encoder.tensor_manifest_sha256:
-            raise ModelContractError("PatchTST init tensor manifest differs from cache spec")
+        if manifest.spec.market_encoder.weight_policy == PATCHTST_WEIGHT_POLICY_V1:
+            patch_state_path = root / manifest.spec.market_encoder.files[0].relative_path
+            _, patch_tensor_manifest = _tensor_manifest(
+                _load_safetensors(patch_state_path.read_bytes())
+            )
+            if patch_tensor_manifest != manifest.spec.market_encoder.tensor_manifest_sha256:
+                raise ModelContractError("PatchTST init tensor manifest differs from cache spec")
         spec_bytes = (root / "cache-spec.json").read_bytes()
         if spec_bytes != _canonical_json(manifest.spec.to_mapping()):
             raise ModelContractError("Embedding cache spec bytes differ from manifest")

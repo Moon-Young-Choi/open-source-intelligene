@@ -85,6 +85,7 @@ class KoBigBirdDocumentEncoder(_ModuleBase):
             weights.model_id,
             revision=weights.revision,
             local_files_only=local_files_only,
+            use_fast=False,
         )
         model = AutoModel.from_pretrained(
             weights.model_id,
@@ -120,9 +121,9 @@ class KoBigBirdDocumentEncoder(_ModuleBase):
 
         parameter = next(self.model.parameters(), None)
         device = parameter.device if parameter is not None else torch.device("cpu")
-        all_token_states: list[Any] = []
-        all_block_indices: list[Any] = []
         hidden_size: int | None = None
+        sums: Any | None = None
+        counts: Any | None = None
         batch_size = self.config.inference_chunk_batch_size
         for start in range(0, len(flat_chunks), batch_size):
             chunk_batch = flat_chunks[start : start + batch_size]
@@ -152,24 +153,25 @@ class KoBigBirdDocumentEncoder(_ModuleBase):
                 states = output[0]
             if states.ndim != 3 or states.shape[:2] != input_ids.shape:
                 raise ModelContractError("KoBigBird returned an unexpected state shape")
-            hidden_size = int(states.shape[-1])
+            observed_hidden = int(states.shape[-1])
+            if hidden_size is None:
+                hidden_size = observed_hidden
+                sums = states.new_zeros((total_blocks, hidden_size))
+                counts = states.new_zeros((total_blocks, 1))
+            if observed_hidden != hidden_size or sums is None or counts is None:
+                raise ModelContractError("KoBigBird hidden size changed during inference")
             block_map = torch.tensor(block_rows, dtype=torch.long, device=device)
             selected = block_map >= 0
-            all_token_states.append(states[selected])
-            all_block_indices.append(block_map[selected])
-
-        if hidden_size is None:
+            token_states = states[selected]
+            block_indices = block_map[selected]
+            sums = sums.index_add(0, block_indices, token_states)
+            counts = counts.index_add(
+                0,
+                block_indices,
+                token_states.new_ones((token_states.shape[0], 1)),
+            )
+        if hidden_size is None or sums is None or counts is None:
             raise ModelContractError("KoBigBird produced no chunk states")
-        token_states = torch.cat(all_token_states, dim=0)
-        block_indices = torch.cat(all_block_indices, dim=0)
-        sums = token_states.new_zeros((total_blocks, hidden_size)).index_add(
-            0, block_indices, token_states
-        )
-        counts = token_states.new_zeros((total_blocks, 1)).index_add(
-            0,
-            block_indices,
-            token_states.new_ones((token_states.shape[0], 1)),
-        )
         if torch.any(counts == 0):
             raise ModelContractError("KoBigBird left a source block without token states")
         block_states = sums / counts

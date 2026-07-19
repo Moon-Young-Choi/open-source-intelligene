@@ -20,6 +20,8 @@ MODEL_CONFIG_PATHS = (
     "configs/base.yaml",
     "configs/external-repositories.lock.json",
     "configs/interview-research-slice.json",
+    "configs/interview-ibm-patchtst-amendment.json",
+    "configs/interview-embedding-cache-compatibility.json",
 )
 
 

@@ -419,3 +419,57 @@ before loading KoBigBird or PatchTST.
 Binding the exact pre-model support before expensive encoder work prevents a
 different dataset, correction registry, split, or code tree from silently
 entering the cache and gives the interview run one auditable handoff point.
+
+## DEC-022 — Adopt IBM PatchTST and exclude two label-free document-size outliers
+
+**Status:** accepted, 2026-07-19 19:18 KST<br>
+**Decision:** Preserve the DEC-019 parent plan, corpus, dataset, correction
+lineage, and fixed split, but replace its untrained random market feature map
+with the frozen pretrained encoder from
+`ibm-granite/granite-timeseries-patchtst` at immutable revision
+`7fe295d8bc8fbac8041b60ab351882634165517f`. Load all 70 base-model tensors,
+discard the two-tensor ETTh1 forecast head, retain the fixed CLS/final-five
+position-row policy, require the audited all-observed eight-channel support,
+and emit 48 market tokens of width 128. Do not describe this ETTh1 checkpoint
+as finance-pretrained or treat technical compatibility as transfer evidence.
+
+Before any validation or TEST metric, apply a label-free KoBigBird resource
+policy of at most 32 lossless 4,096-token chunks per observation. Exclude,
+rather than truncate, the exact 916-chunk validation observation
+`0d36c3907a3652923ecf7cd916cbed8d78e577686f10593995f053f41ed5dd0c`
+and the exact 186-chunk train observation
+`d1d797629587d0bef9f9c9fbccd64fbe784240fa41b7560b26ecd12392ac9770`.
+Keep KoBigBird inference chunk batch size at one. The retained encoder support
+is therefore 22 train, 6 validation, and 8 test observations, totaling 217
+chunks with a maximum of 26; the upstream fixed split remains 23/7/8 and the
+resource exclusions stay explicit in the parent-bound amendment.
+
+**Why:** The 38-observation label-free size audit contained 1,319 chunks, of
+which the two outliers alone accounted for 1,102 (83.5%). A power-of-two
+32-chunk ceiling bounds the interview laptop run while retaining all remaining
+inputs verbatim and avoiding performance- or label-conditioned selection. The
+IBM adapter removes the misleading random market encoder without importing its
+domain-specific forecast head. Both encoders remain frozen and local-only, so
+the subsequent CPU stage trains only the slot, fusion, and Gaussian decoder.
+
+## DEC-023 — Reuse immutable embeddings across decoder-only revisions
+
+**Status:** accepted, 2026-07-19 19:48 KST<br>
+**Decision:** Preserve the completed 36-observation embedding cache and its
+legacy executable-code identity. Add one canonical compatibility receipt that
+binds the exact cache ID and manifest, cache-build specification, amended
+22/6/8 support, fixed upstream identities, both frozen encoder identities, and
+the files that determine encoder inputs and persisted encoder outputs.
+
+Cache restoration must compare the current encoder/cache file lock with this
+receipt and continue to verify every existing cache file and tensor. Changes to
+the slot allocator, fusion module, Gaussian decoder, training loop, or reporting
+code do not invalidate the receipt. Any change to a selected encoder/cache file,
+the receipt, the cache manifest, support, or encoder identity fails closed.
+
+**Why:** The original cache correctly bound the entire executable tree at build
+time, but that global identity also coupled expensive frozen embeddings to
+unrelated trainable-head code. The narrower receipt retains exact provenance and
+tamper detection while permitting the intended workflow: revise or enlarge the
+CPU decoder, refresh the global executable lock, and retrain against the same
+immutable encoder outputs without rerunning KoBigBird or IBM PatchTST.

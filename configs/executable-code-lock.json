@@ -11,6 +11,16 @@
       "sha256": "7d77998c6bb49d62499a1b7960a49a460219316f135bd27ea806d8cab39864ad"
     },
     {
+      "byte_count": 3439,
+      "relative_path": "configs/interview-embedding-cache-compatibility.json",
+      "sha256": "469e6974e7930f5942a098d19d0febf19b929af3b452c8c805f3ed080276bfc2"
+    },
+    {
+      "byte_count": 2001,
+      "relative_path": "configs/interview-ibm-patchtst-amendment.json",
+      "sha256": "957adf092b66f2a41127ca5c40647197fd5d682b11cf7ab1093de236012bd3c9"
+    },
+    {
       "byte_count": 2558,
       "relative_path": "configs/interview-research-slice.json",
       "sha256": "8f2586010a24221162ab4f05f6013d6e14b5fb12c3ea1960af81d42484e4a066"
@@ -266,9 +276,9 @@
       "sha256": "f655b6bdc4fb3e277721c249fcef6ece60cc03d95b8390fe26f4153b9dc19b53"
     },
     {
-      "byte_count": 1013,
+      "byte_count": 1374,
       "relative_path": "src/open_source_intelligene/interview/__init__.py",
-      "sha256": "eb4d6e1c5d3fa8111298147f4bd315264253a8582aa25ace41512fe5cdd63409"
+      "sha256": "e47710fbf5054e999d7c0cb10e41b3927e1d7a5063eb3108e0bdd623cc2ac514"
     },
     {
       "byte_count": 3811,
@@ -276,14 +286,19 @@
       "sha256": "819d00e4c94d1ff56bcc84c469aae9db5de11bb9ae07b9452675a7689e7fed41"
     },
     {
-      "byte_count": 27963,
+      "byte_count": 38407,
       "relative_path": "src/open_source_intelligene/interview/cli.py",
-      "sha256": "24b6e171c3f85cea5d5c995685df7557971f5b78b770a2d87b598dd9bba6d2b5"
+      "sha256": "340f3ab90e9868e96f119948bcbb7fe84301b36a86745dfe4fb909c783ee7816"
     },
     {
       "byte_count": 37953,
       "relative_path": "src/open_source_intelligene/interview/contracts.py",
       "sha256": "6ec351379c84dcf99425b78ac3fb720d677239eb2ad63d4aa0c73be189a965b3"
+    },
+    {
+      "byte_count": 17902,
+      "relative_path": "src/open_source_intelligene/interview/encoder_amendment.py",
+      "sha256": "3deb90b71dd5d7865fdd9843226466d8c51e7457478f0f826b179edcfee6d370"
     },
     {
       "byte_count": 20741,
@@ -296,14 +311,14 @@
       "sha256": "337285e51ed6d8c385365cc499ec2ce52c7b4bfdf71b675d5e12ec6e763a43d5"
     },
     {
-      "byte_count": 10559,
+      "byte_count": 10822,
       "relative_path": "src/open_source_intelligene/interview/preflight.py",
-      "sha256": "00132c07fd3cb7e154ffae12f7a1acbec465be1a8dda288d11c8c932621003e9"
+      "sha256": "0e6c2eb3f61c850b0f5d4f18db3143169dc03f7f12b48259df0823ffbb9c47fc"
     },
     {
-      "byte_count": 16175,
+      "byte_count": 25159,
       "relative_path": "src/open_source_intelligene/interview/runtime.py",
-      "sha256": "055be9ad7b4e89900dd62a4ee8cef4b0dca3a075e7046f2775d20ce9d33cd537"
+      "sha256": "0865bc66969951f91ab63ff17586b954e52dd65c3fec2f10205162010055abd8"
     },
     {
       "byte_count": 33178,
@@ -316,14 +331,19 @@
       "sha256": "773cf652f40d4c1d83e27d2fe70c43c4b0cad2402831cd9767a67e88c9c5507e"
     },
     {
-      "byte_count": 2047,
+      "byte_count": 2965,
       "relative_path": "src/open_source_intelligene/models/__init__.py",
-      "sha256": "c0371a54ceb31a01c0bdeef85ccb7346ca2e79f0d3721ab4c459fd06dfc14327"
+      "sha256": "38a073bc9db2fb34d25d639434d5b2b2c5ad91b9db3bcaebe1b2b508511f6ba4"
     },
     {
       "byte_count": 4302,
       "relative_path": "src/open_source_intelligene/models/batching.py",
       "sha256": "7eaa4b8b5f3f287c6d8be533288615f530b3d759a78b4bc389eab0be43124849"
+    },
+    {
+      "byte_count": 16678,
+      "relative_path": "src/open_source_intelligene/models/cache_compatibility.py",
+      "sha256": "f9cc36e04e6a5a6265afe89deac81d67407c474a306444a4b9a23b90080b1504"
     },
     {
       "byte_count": 3194,
@@ -336,9 +356,9 @@
       "sha256": "509737613fabba94f09092908c3da08a49d9a2ddb8c7f108fcb6e5cf4f0334cc"
     },
     {
-      "byte_count": 3039,
+      "byte_count": 3152,
       "relative_path": "src/open_source_intelligene/models/code_lock.py",
-      "sha256": "6b338c7d8ebda083fac4768b7b60d6ecac7aa6ea581871cbcc46acd6910db545"
+      "sha256": "9d258d2fe2ec5cad4c19271d07d69b7205fa349427a19d69809ae5bff2a40eee"
     },
     {
       "byte_count": 7766,
@@ -351,9 +371,14 @@
       "sha256": "0e6bb63fbcf6bd4c3426f310413ca513bd8aa9b9277eec76a1a4c5e9cab848e6"
     },
     {
-      "byte_count": 51284,
+      "byte_count": 55720,
       "relative_path": "src/open_source_intelligene/models/embedding_cache.py",
-      "sha256": "7ff9aca8dd9e6458a039fa0e76b623d89a9592dac1a69aa982ccf4842054426a"
+      "sha256": "029353ffebbb89b5995542e3dcf0cdad81cf839a044c19e0790e65fd0cd63f45"
+    },
+    {
+      "byte_count": 11041,
+      "relative_path": "src/open_source_intelligene/models/ibm_patchtst_adapter.py",
+      "sha256": "c5a16f2d378e00de1e36768b79dc5c0432bdcd9f85711053c18bcb5d88821533"
     },
     {
       "byte_count": 3128,
@@ -361,9 +386,9 @@
       "sha256": "b067fc0df94f80c8e399b5e1692e66533b9807bb10b94536cbd3b35eebc5c4cd"
     },
     {
-      "byte_count": 7827,
+      "byte_count": 8041,
       "relative_path": "src/open_source_intelligene/models/kobigbird_adapter.py",
-      "sha256": "7901812488c4230e0cb17bb1341a2ea19d92252e19594ad54f070be86eab66f8"
+      "sha256": "4ae088a7092c4f1649616d84726eaa281d1c336e53699621c32af1bf25b73ec5"
     },
     {
       "byte_count": 8292,
@@ -376,9 +401,9 @@
       "sha256": "9eae0b9a561d1be52858fdd416975a15caf0cc8f326ed7d1b74f935fa203b0f4"
     },
     {
-      "byte_count": 896,
+      "byte_count": 1435,
       "relative_path": "src/open_source_intelligene/models/revisions.py",
-      "sha256": "0951d4d4d692cc52ddb4a3f3653d651dbaf26bc056dc0aa84dd9b96f14ef6abd"
+      "sha256": "478ef636a171ec5695b691a17b77899949e62fc4b2f53a471585372e3924fdac"
     },
     {
       "byte_count": 12754,
@@ -461,9 +486,9 @@
       "sha256": "61c05d48cb1753c45a2f0d35ffc6737268dc065f86e6567ac11d26143f437705"
     },
     {
-      "byte_count": 2042,
+      "byte_count": 2799,
       "relative_path": "src/open_source_intelligene/project_paths.py",
-      "sha256": "c3834e4301c908a9e1236137d67305d0b0aaa278314a97b9f3fcda31e9953379"
+      "sha256": "4a421214a90ffaf05e869084aad4f453f81fd7abc34286ac65c1688dbac7077f"
     },
     {
       "byte_count": 881,
@@ -488,5 +513,5 @@
   ],
   "schema_version": "1.0",
   "scope": "all package Python plus dependency and runtime-configuration inputs",
-  "tree_sha256": "f6d21951da5e69dfa7658502dbd12b1dec3f1eadc523f793809a7f23d96aa8db"
+  "tree_sha256": "2c43518275a14d0139c838f69272e271b76e032fca0a413cf3f057d61d2be907"
 }

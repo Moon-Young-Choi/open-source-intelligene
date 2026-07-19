@@ -14,16 +14,27 @@ from ..models.embedding_cache import (
     EmbeddingCacheBuildSpec,
     FrozenEmbeddingCacheReader,
     FrozenEmbeddingCacheWriter,
-    build_deterministic_patchtst_runtime,
+    build_ibm_patchtst_local_identity,
     build_kobigbird_local_identity,
+    load_local_ibm_patchtst_runtime,
     load_local_kobigbird_runtime,
 )
-from ..models.cached_training import load_cached_head_checkpoint, train_cached_head
+from ..models.cache_compatibility import (
+    EmbeddingCacheCompatibilityReceiptV1,
+    read_embedding_cache_compatibility,
+)
+from ..models.cached_training import (
+    CachedEpochRecord,
+    load_cached_head_checkpoint,
+    train_cached_head,
+)
 from ..models.revisions import KOBIGBIRD_WEIGHTS
 from ..evaluation import EvaluationPartition, FixedSplitExclusionReason
 from ..project_paths import (
     require_artifact_path,
     require_data_root,
+    require_cache_compatibility_path,
+    require_encoder_amendment_path,
     require_plan_path,
     require_processed_path,
 )
@@ -39,6 +50,7 @@ from .preflight import (
     read_embedding_preflight,
     write_embedding_preflight,
 )
+from .encoder_amendment import read_encoder_amendment
 from .training_artifacts import (
     InterviewTrainingArtifactReader,
     InterviewTrainingArtifactWriter,
@@ -46,15 +58,17 @@ from .training_artifacts import (
 from .visuals import InterviewSvgWriter, LossCurvePoint
 from .runtime import (
     cached_model_factory,
+    cached_head_forward_smoke,
     cached_training_config,
     embedding_inputs,
+    encoder_examples_for_partition,
     encoded_inference_batches,
     encoded_training_batches,
+    ibm_patchtst_config,
     kobigbird_config,
     load_interview_plan,
     load_cached_support,
     load_runtime_context,
-    patchtst_config,
     verified_executable_code_sha256,
 )
 
@@ -103,6 +117,9 @@ def _write_new(path: Path, content: bytes, *, label: str) -> str:
 
 def _fetch_kobigbird(args: argparse.Namespace) -> None:
     plan = load_interview_plan(require_plan_path(args.plan))
+    amendment = read_encoder_amendment(require_encoder_amendment_path(args.encoder_amendment))
+    if amendment.parent_plan_id != plan.plan_id:
+        raise ValueError("KoBigBird amendment belongs to another plan")
     cache_dir = require_artifact_path(args.cache_dir, label="KoBigBird cache")
     try:
         from huggingface_hub import snapshot_download
@@ -112,7 +129,7 @@ def _fetch_kobigbird(args: argparse.Namespace) -> None:
         snapshot_download(
             repo_id=plan.encoder.kobigbird_model_id,
             revision=plan.encoder.kobigbird_weight_revision,
-            cache_dir=str(cache_dir),
+            local_dir=str(cache_dir / plan.encoder.kobigbird_weight_revision),
             allow_patterns=(
                 "config.json",
                 "model.safetensors",
@@ -125,7 +142,7 @@ def _fetch_kobigbird(args: argparse.Namespace) -> None:
     )
     identity = build_kobigbird_local_identity(
         path,
-        config=kobigbird_config(plan),
+        config=kobigbird_config(plan, amendment),
         weights=KOBIGBIRD_WEIGHTS,
     )
     _print(
@@ -139,9 +156,49 @@ def _fetch_kobigbird(args: argparse.Namespace) -> None:
     )
 
 
+def _fetch_ibm_patchtst(args: argparse.Namespace) -> None:
+    amendment = read_encoder_amendment(require_encoder_amendment_path(args.encoder_amendment))
+    cache_dir = require_artifact_path(args.cache_dir, label="IBM PatchTST cache")
+    try:
+        from huggingface_hub import snapshot_download
+    except ImportError as error:  # pragma: no cover - model extra owns this dependency
+        raise RuntimeError("Install the model extra before fetching IBM PatchTST") from error
+    path = Path(
+        snapshot_download(
+            repo_id=amendment.model_id,
+            revision=amendment.weight_revision,
+            local_dir=str(cache_dir / amendment.weight_revision),
+            allow_patterns=tuple(item.relative_path for item in amendment.files),
+        )
+    )
+    identity = build_ibm_patchtst_local_identity(
+        path,
+        config=ibm_patchtst_config(amendment),
+    )
+    expected_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256) for item in amendment.files
+    )
+    observed_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256) for item in identity.files
+    )
+    if observed_files != expected_files:
+        raise ValueError("IBM PatchTST snapshot differs from the amendment")
+    _print(
+        {
+            "stage": "ibm-patchtst-ready",
+            "amendment_id": amendment.amendment_id,
+            "model_id": identity.model_id,
+            "revision": identity.weight_revision,
+            "identity_id": identity.identity_id,
+            "snapshot_path": str(path.resolve(strict=True)),
+        }
+    )
+
+
 def _context(args: argparse.Namespace):
     return load_runtime_context(
         plan_path=require_plan_path(args.plan),
+        encoder_amendment_path=require_encoder_amendment_path(args.encoder_amendment),
         data_root=require_data_root(args.data_root),
         dataset_output_root=require_processed_path(args.dataset_output_root),
         dataset_build_id=args.dataset_build_id,
@@ -154,15 +211,36 @@ def _context(args: argparse.Namespace):
     )
 
 
+def _cache_compatibility(
+    args: argparse.Namespace,
+) -> EmbeddingCacheCompatibilityReceiptV1:
+    return read_embedding_cache_compatibility(
+        require_cache_compatibility_path(args.cache_compatibility)
+    )
+
+
 def _embedding_preflight(context, executable_code_sha256: str):
     inputs = embedding_inputs(context)
     split = context.split
     supports = {
-        "train": tuple(sorted(item.observation_id for item in split.train)),
-        "validation": tuple(
-            sorted(item.observation_id for item in split.validation)
+        "train": tuple(
+            sorted(
+                item.observation_id
+                for item in encoder_examples_for_partition(context, EvaluationPartition.TRAIN)
+            )
         ),
-        "test": tuple(sorted(item.observation_id for item in split.test)),
+        "validation": tuple(
+            sorted(
+                item.observation_id
+                for item in encoder_examples_for_partition(context, EvaluationPartition.VALIDATION)
+            )
+        ),
+        "test": tuple(
+            sorted(
+                item.observation_id
+                for item in encoder_examples_for_partition(context, EvaluationPartition.TEST)
+            )
+        ),
     }
     expected_ids = tuple(sorted(value for values in supports.values() for value in values))
     observed_ids = tuple(item.observation_id for item in inputs)
@@ -179,6 +257,7 @@ def _embedding_preflight(context, executable_code_sha256: str):
         fixed_split_id=split.split_id,
         fixed_split_policy_id=split.policy_id,
         executable_code_sha256=executable_code_sha256,
+        encoder_amendment_id=context.encoder_amendment.amendment_id,
         train_observation_ids=supports["train"],
         validation_observation_ids=supports["validation"],
         test_observation_ids=supports["test"],
@@ -187,6 +266,11 @@ def _embedding_preflight(context, executable_code_sha256: str):
             for reason in sorted(FixedSplitExclusionReason, key=lambda item: item.value)
         ),
     )
+    if (
+        manifest.embedding_support_sha256 != context.encoder_amendment.document_support_sha256
+        or len(manifest.observation_ids) != context.encoder_amendment.document_support_count
+    ):
+        raise ValueError("Embedding preflight support differs from encoder amendment")
     return manifest, inputs
 
 
@@ -205,6 +289,7 @@ def _prepare_embeddings(args: argparse.Namespace) -> None:
             "preflight_id": manifest.preflight_id,
             "embedding_support_sha256": manifest.embedding_support_sha256,
             "plan_id": manifest.plan_id,
+            "encoder_amendment_id": manifest.encoder_amendment_id,
             "dataset_build_id": manifest.dataset_build_id,
             "lineage_lock_id": manifest.lineage_lock_id,
             "correction_registry_id": manifest.correction_registry_id,
@@ -214,7 +299,10 @@ def _prepare_embeddings(args: argparse.Namespace) -> None:
                 "train": len(manifest.train_observation_ids),
                 "validation": len(manifest.validation_observation_ids),
                 "test": len(manifest.test_observation_ids),
-                "excluded": sum(dict(manifest.fixed_split_exclusion_counts).values()),
+                "fixed_split_excluded": sum(dict(manifest.fixed_split_exclusion_counts).values()),
+                "encoder_resource_excluded": len(
+                    context.encoder_amendment.document_excluded_observation_ids
+                ),
             },
             "embedding_input_count": len(inputs),
             "preflight_manifest": str(output),
@@ -241,17 +329,53 @@ def _build_cache(args: argparse.Namespace) -> None:
         raise ValueError("Embedding preflight differs from its external ID")
     if persisted_preflight != expected_preflight:
         raise ValueError("Embedding preflight is stale or belongs to another fixed split")
-    if plan.encoder.patchtst_weight_policy != "deterministic-random-frozen/v1":
-        raise ValueError("This IRVS runtime only permits the fixed untrained PatchTST policy")
     document_runtime = load_local_kobigbird_runtime(
         require_artifact_path(args.kobigbird_snapshot, label="KoBigBird snapshot"),
-        config=kobigbird_config(plan),
+        config=kobigbird_config(plan, context.encoder_amendment),
     )
-    market_runtime = build_deterministic_patchtst_runtime(
-        args.patchtst_repo,
-        config=patchtst_config(plan),
-        seed=plan.encoder.patchtst_initialization_seed,
+    document_plans = tuple(document_runtime.encoder.plan(item.document) for item in inputs)
+    if len(document_plans) != len(inputs):
+        raise ValueError("KoBigBird chunk planning support differs")
+    chunk_counts = tuple(len(item.chunks) for item in document_plans)
+    if (
+        len(document_plans),
+        sum(chunk_counts),
+        max(chunk_counts),
+    ) != (
+        context.encoder_amendment.document_support_count,
+        context.encoder_amendment.document_support_total_chunks,
+        context.encoder_amendment.document_support_maximum_chunks,
+    ):
+        raise ValueError("KoBigBird chunk audit differs from encoder amendment")
+    chunks_by_observation = {
+        item.observation_id: chunk_count
+        for item, chunk_count in zip(inputs, chunk_counts, strict=True)
+    }
+    partitions_by_observation = {
+        item.observation_id: partition.value
+        for partition in (
+            EvaluationPartition.TRAIN,
+            EvaluationPartition.VALIDATION,
+            EvaluationPartition.TEST,
+        )
+        for item in encoder_examples_for_partition(context, partition)
+    }
+    market_runtime = load_local_ibm_patchtst_runtime(
+        require_artifact_path(
+            args.ibm_patchtst_snapshot,
+            label="IBM PatchTST snapshot",
+        ),
+        config=ibm_patchtst_config(context.encoder_amendment),
     )
+    expected_market_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256)
+        for item in context.encoder_amendment.files
+    )
+    observed_market_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256) for item in market_runtime.identity.files
+    )
+    if observed_market_files != expected_market_files:
+        raise ValueError("IBM PatchTST runtime differs from the encoder amendment")
     spec = EmbeddingCacheBuildSpec(
         plan_id=plan.plan_id,
         dataset_build_id=context.restored.build_id,
@@ -266,10 +390,24 @@ def _build_cache(args: argparse.Namespace) -> None:
             512 * 1024**2,
             plan.training.maximum_memory_gib * 1024**3 // 4,
         ),
+        encoder_amendment_id=context.encoder_amendment.amendment_id,
     )
+
+    def progress(event: dict[str, object]) -> None:
+        if event.get("stage") == "embedding-cache-progress":
+            completed = int(event["completed"])
+            observation_id = inputs[completed - 1].observation_id
+            event = {
+                **event,
+                "observation_id": observation_id,
+                "partition": partitions_by_observation[observation_id],
+                "document_chunks": chunks_by_observation[observation_id],
+            }
+        _print(event)
+
     artifact = FrozenEmbeddingCacheWriter(
         require_artifact_path(args.cache_root, label="Embedding cache root"),
-        progress=_print,
+        progress=progress,
     ).build(
         spec,
         inputs,
@@ -281,6 +419,7 @@ def _build_cache(args: argparse.Namespace) -> None:
             "stage": "embedding-cache-complete",
             "preflight_id": persisted_preflight.preflight_id,
             "plan_id": plan.plan_id,
+            "encoder_amendment_id": context.encoder_amendment.amendment_id,
             "dataset_build_id": context.restored.build_id,
             "split_id": context.split.split_id,
             "embedding_cache_id": artifact.manifest.cache_id,
@@ -289,29 +428,100 @@ def _build_cache(args: argparse.Namespace) -> None:
             ).hexdigest(),
             "observation_count": len(artifact.manifest.entries),
             "partition_counts": {
-                "train": len(context.split.train),
-                "validation": len(context.split.validation),
-                "test": len(context.split.test),
-                "excluded": len(context.split.exclusions),
+                "train": sum(
+                    value == EvaluationPartition.TRAIN.value
+                    for value in partitions_by_observation.values()
+                ),
+                "validation": sum(
+                    value == EvaluationPartition.VALIDATION.value
+                    for value in partitions_by_observation.values()
+                ),
+                "test": sum(
+                    value == EvaluationPartition.TEST.value
+                    for value in partitions_by_observation.values()
+                ),
+                "fixed_split_excluded": len(context.split.exclusions),
+                "encoder_resource_excluded": len(
+                    context.encoder_amendment.document_excluded_observation_ids
+                ),
             },
             "document_weight_policy": artifact.manifest.spec.document_encoder.weight_policy,
             "market_weight_policy": artifact.manifest.spec.market_encoder.weight_policy,
+            "document_chunk_plan": {
+                "document_count": len(document_plans),
+                "total_chunks": sum(chunk_counts),
+                "maximum_chunks": max(chunk_counts),
+                "truncated_documents": 0,
+            },
             "directory": str(artifact.directory),
         }
     )
 
 
-def _train(args: argparse.Namespace) -> None:
+def _verify_cache_ready(args: argparse.Namespace) -> None:
     context = _context(args)
-    current_code_sha256 = verified_executable_code_sha256()
-    embeddings, embedding_cache_id = load_cached_support(
+    code_sha256 = verified_executable_code_sha256()
+    receipt = _cache_compatibility(args)
+    embeddings, cache_id, compatibility_id = load_cached_support(
         context,
         require_artifact_path(
             args.embedding_cache_directory,
             label="Embedding cache directory",
         ),
         expected_cache_id=args.embedding_cache_id,
-        expected_executable_code_sha256=current_code_sha256,
+        compatibility_receipt=receipt,
+    )
+    smoke = cached_head_forward_smoke(context, embeddings)
+    _print(
+        {
+            "stage": "embedding-cache-training-ready",
+            "plan_id": context.plan.plan_id,
+            "encoder_amendment_id": context.encoder_amendment.amendment_id,
+            "embedding_cache_id": cache_id,
+            "embedding_cache_compatibility_id": compatibility_id,
+            "executable_code_sha256": code_sha256,
+            "observation_count": len(embeddings),
+            "partition_counts": {
+                "train": len(encoder_examples_for_partition(context, EvaluationPartition.TRAIN)),
+                "validation": len(
+                    encoder_examples_for_partition(context, EvaluationPartition.VALIDATION)
+                ),
+                "test": len(encoder_examples_for_partition(context, EvaluationPartition.TEST)),
+                "encoder_resource_excluded": len(
+                    context.encoder_amendment.document_excluded_observation_ids
+                ),
+            },
+            "smoke": smoke,
+            "next_stage": "train",
+        }
+    )
+
+
+def _require_smoke_validation_improvement(
+    history: tuple[CachedEpochRecord, ...],
+) -> None:
+    if (
+        len(history) < 2
+        or min(record.validation_nll for record in history[1:])
+        >= history[0].validation_nll
+    ):
+        raise ValueError(
+            "Real cached-embedding smoke fit did not reduce validation NLL"
+        )
+
+
+def _train(args: argparse.Namespace) -> None:
+    context = _context(args)
+    current_code_sha256 = verified_executable_code_sha256()
+    receipt = _cache_compatibility(args)
+    embeddings, embedding_cache_id, compatibility_id = load_cached_support(
+        context,
+        require_artifact_path(
+            args.embedding_cache_directory,
+            label="Embedding cache directory",
+        ),
+        expected_cache_id=args.embedding_cache_id,
+        compatibility_receipt=receipt,
     )
     plan = context.plan
     train_batches = encoded_training_batches(
@@ -344,10 +554,7 @@ def _train(args: argparse.Namespace) -> None:
         smoke_config,
         embedding_cache_id=embedding_cache_id,
     )
-    if len(smoke.history) < 2 or min(
-        record.train_loss for record in smoke.history[1:]
-    ) >= smoke.history[0].train_loss:
-        raise ValueError("Real cached-embedding smoke fit did not reduce training loss")
+    _require_smoke_validation_improvement(smoke.history)
 
     result = train_cached_head(
         factory,
@@ -371,6 +578,8 @@ def _train(args: argparse.Namespace) -> None:
             "stage": "head-training-complete",
             "plan_id": plan.plan_id,
             "embedding_cache_id": embedding_cache_id,
+            "embedding_cache_compatibility_id": compatibility_id,
+            "executable_code_sha256": current_code_sha256,
             "training_run_id": persisted.training_run_id,
             "training_manifest_sha256": persisted.manifest_sha256,
             "checkpoint_sha256": result.checkpoint_sha256,
@@ -380,8 +589,10 @@ def _train(args: argparse.Namespace) -> None:
             "stop_reason": result.run_manifest.stop_reason,
             "runtime_seconds": result.run_manifest.runtime_seconds,
             "smoke_initial_train_loss": smoke.history[0].train_loss,
-            "smoke_best_later_train_loss": min(
-                record.train_loss for record in smoke.history[1:]
+            "smoke_best_later_train_loss": min(record.train_loss for record in smoke.history[1:]),
+            "smoke_initial_validation_nll": smoke.history[0].validation_nll,
+            "smoke_best_later_validation_nll": min(
+                record.validation_nll for record in smoke.history[1:]
             ),
             "directory": str(persisted.directory),
         }
@@ -391,6 +602,7 @@ def _train(args: argparse.Namespace) -> None:
 def _evaluate(args: argparse.Namespace) -> None:
     context = _context(args)
     code_sha256 = verified_executable_code_sha256()
+    receipt = _cache_compatibility(args)
     embedding_cache_directory = require_artifact_path(
         args.embedding_cache_directory,
         label="Embedding cache directory",
@@ -428,11 +640,11 @@ def _evaluate(args: argparse.Namespace) -> None:
         output_root.mkdir(parents=True, exist_ok=True)
         if output_root.is_symlink() or not output_root.is_dir():
             raise ValueError("IRVS evaluation output roots must be real directories")
-    embeddings, embedding_cache_id = load_cached_support(
+    embeddings, embedding_cache_id, compatibility_id = load_cached_support(
         context,
         embedding_cache_directory,
         expected_cache_id=args.embedding_cache_id,
-        expected_executable_code_sha256=code_sha256,
+        compatibility_receipt=receipt,
     )
     cache = FrozenEmbeddingCacheReader(embedding_cache_directory).read()
     training = InterviewTrainingArtifactReader(training_output_root).read(
@@ -482,11 +694,13 @@ def _evaluate(args: argparse.Namespace) -> None:
         "schema_version": 1,
         "one_test_stage_marker": "single-test-evaluation-after-validation/v1",
         "plan_id": plan.plan_id,
+        "encoder_amendment_id": context.encoder_amendment.amendment_id,
         "executable_code_sha256": code_sha256,
         "dataset_manifest_sha256": context.restored.manifest_sha256,
         "fixed_split_id": context.split.split_id,
         "correction_lineage_lock_id": context.lineage_lock_id,
         "embedding_cache_id": embedding_cache_id,
+        "embedding_cache_compatibility_id": compatibility_id,
         "training_run_id": training.manifest.training_run_id,
         "training_manifest_sha256": args.training_manifest_sha256,
         "checkpoint_sha256": training.manifest.run_manifest.checkpoint_sha256,
@@ -519,9 +733,9 @@ def _evaluate(args: argparse.Namespace) -> None:
         training_run_id=training.manifest.training_run_id,
         checkpoint_sha256=training.manifest.run_manifest.checkpoint_sha256,
     )
-    persisted_predictions = InterviewPredictionArtifactWriter(
-        prediction_output_root
-    ).write(predictions, prediction_identity)
+    persisted_predictions = InterviewPredictionArtifactWriter(prediction_output_root).write(
+        predictions, prediction_identity
+    )
     result = evaluate_irvs5(
         plan_id=plan.plan_id,
         embedding_id=embedding_cache_id,
@@ -531,9 +745,7 @@ def _evaluate(args: argparse.Namespace) -> None:
         validation=predictions.validation.observations,
         test=predictions.test.observations,
     )
-    persisted_evaluation = InterviewEvaluationArtifactWriter(
-        evaluation_output_root
-    ).write(result)
+    persisted_evaluation = InterviewEvaluationArtifactWriter(evaluation_output_root).write(result)
 
     svg_writer = InterviewSvgWriter(plots_root)
     plot_records = [
@@ -552,16 +764,12 @@ def _evaluate(args: argparse.Namespace) -> None:
             "direction_accuracy",
             "interval_coverage_80",
         ):
-            plot_records.append(
-                svg_writer.write_metric_chart(partition_result, metric=metric)
-            )
+            plot_records.append(svg_writer.write_metric_chart(partition_result, metric=metric))
     representative = min(
         predictions.test.observations,
         key=lambda item: item.observation_id,
     )
-    plot_records.append(
-        svg_writer.write_representative_intervals(representative, result.baselines)
-    )
+    plot_records.append(svg_writer.write_representative_intervals(representative, result.baselines))
     plot_manifest = [
         {"name": item.path.name, "sha256": item.sha256, "byte_count": item.byte_count}
         for item in sorted(plot_records, key=lambda item: item.path.name)
@@ -570,6 +778,7 @@ def _evaluate(args: argparse.Namespace) -> None:
         "artifact_kind": "dart-fsc-interview-research-slice-report/v1",
         "schema_version": 1,
         "plan_id": plan.plan_id,
+        "encoder_amendment_id": context.encoder_amendment.amendment_id,
         "executable_code_sha256": code_sha256,
         "corpus_source_lock_id": context.restored.source_lock.lock_id,
         "dataset_build_id": context.restored.build_id,
@@ -578,6 +787,7 @@ def _evaluate(args: argparse.Namespace) -> None:
         "correction_registry_id": context.split.correction_registry_id,
         "fixed_split_id": context.split.split_id,
         "embedding_cache_id": embedding_cache_id,
+        "embedding_cache_compatibility_id": compatibility_id,
         "training_run_id": training.manifest.training_run_id,
         "training_manifest_sha256": args.training_manifest_sha256,
         "checkpoint_sha256": training.manifest.run_manifest.checkpoint_sha256,
@@ -589,15 +799,22 @@ def _evaluate(args: argparse.Namespace) -> None:
         "test_stage_id": test_stage_id,
         "test_stage_lock_sha256": test_stage_lock_sha256,
         "partition_counts": {
-            "train": len(context.split.train),
-            "validation": len(context.split.validation),
-            "test": len(context.split.test),
-            "excluded": len(context.split.exclusions),
+            "train": len(encoder_examples_for_partition(context, EvaluationPartition.TRAIN)),
+            "validation": len(
+                encoder_examples_for_partition(context, EvaluationPartition.VALIDATION)
+            ),
+            "test": len(encoder_examples_for_partition(context, EvaluationPartition.TEST)),
+            "fixed_split_excluded": len(context.split.exclusions),
+            "encoder_resource_excluded": len(
+                context.encoder_amendment.document_excluded_observation_ids
+            ),
+        },
+        "encoder_resource_exclusions": {
+            "policy": context.encoder_amendment.document_exclusion_policy,
+            "observation_ids": list(context.encoder_amendment.document_excluded_observation_ids),
         },
         "fixed_split_exclusions": {
-            reason.value: sum(
-                item.reason is reason for item in context.split.exclusions
-            )
+            reason.value: sum(item.reason is reason for item in context.split.exclusions)
             for reason in type(context.split.exclusions[0].reason)
         }
         if context.split.exclusions
@@ -629,6 +846,7 @@ def _evaluate(args: argparse.Namespace) -> None:
 
 def _add_context_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--plan", required=True, type=Path)
+    parser.add_argument("--encoder-amendment", required=True, type=Path)
     parser.add_argument("--data-root", required=True, type=Path)
     parser.add_argument("--dataset-output-root", required=True, type=Path)
     parser.add_argument("--dataset-build-id", required=True)
@@ -648,8 +866,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="Download only the pinned KoBigBird safetensors snapshot into a local cache",
     )
     fetch.add_argument("--plan", required=True, type=Path)
+    fetch.add_argument("--encoder-amendment", required=True, type=Path)
     fetch.add_argument("--cache-dir", required=True, type=Path)
     fetch.set_defaults(handler=_fetch_kobigbird)
+
+    fetch_ibm = commands.add_parser(
+        "fetch-ibm-patchtst",
+        help="Download the exact amended IBM PatchTST safetensors snapshot",
+    )
+    fetch_ibm.add_argument("--encoder-amendment", required=True, type=Path)
+    fetch_ibm.add_argument("--cache-dir", required=True, type=Path)
+    fetch_ibm.set_defaults(handler=_fetch_ibm_patchtst)
 
     prepare = commands.add_parser(
         "prepare",
@@ -667,9 +894,19 @@ def build_parser() -> argparse.ArgumentParser:
     cache.add_argument("--preflight-manifest", required=True, type=Path)
     cache.add_argument("--preflight-id", required=True)
     cache.add_argument("--kobigbird-snapshot", required=True, type=Path)
-    cache.add_argument("--patchtst-repo", required=True, type=Path)
+    cache.add_argument("--ibm-patchtst-snapshot", required=True, type=Path)
     cache.add_argument("--cache-root", required=True, type=Path)
     cache.set_defaults(handler=_build_cache)
+
+    verify_cache = commands.add_parser(
+        "verify-cache",
+        help="Verify immutable embeddings and a label-free head-only forward smoke",
+    )
+    _add_context_arguments(verify_cache)
+    verify_cache.add_argument("--embedding-cache-directory", required=True, type=Path)
+    verify_cache.add_argument("--embedding-cache-id", required=True)
+    verify_cache.add_argument("--cache-compatibility", required=True, type=Path)
+    verify_cache.set_defaults(handler=_verify_cache_ready)
 
     train = commands.add_parser(
         "train",
@@ -678,6 +915,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_context_arguments(train)
     train.add_argument("--embedding-cache-directory", required=True, type=Path)
     train.add_argument("--embedding-cache-id", required=True)
+    train.add_argument("--cache-compatibility", required=True, type=Path)
     train.add_argument("--training-output-root", required=True, type=Path)
     train.set_defaults(handler=_train)
 
@@ -688,6 +926,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_context_arguments(evaluate)
     evaluate.add_argument("--embedding-cache-directory", required=True, type=Path)
     evaluate.add_argument("--embedding-cache-id", required=True)
+    evaluate.add_argument("--cache-compatibility", required=True, type=Path)
     evaluate.add_argument("--training-output-root", required=True, type=Path)
     evaluate.add_argument("--training-run-id", required=True)
     evaluate.add_argument("--training-manifest-sha256", required=True)
