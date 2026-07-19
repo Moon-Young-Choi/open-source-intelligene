@@ -1,0 +1,51 @@
+{
+  "response": {
+    "header": {
+      "resultCode": "00",
+      "resultMsg": "NORMAL SERVICE."
+    },
+    "body": {
+      "numOfRows": 2,
+      "pageNo": 1,
+      "totalCount": 2,
+      "items": {
+        "item": [
+          {
+            "basDt": "20240102",
+            "srtnCd": "000001",
+            "isinCd": "KR0000000001",
+            "itmsNm": "ANONYMISED_ISSUER_A",
+            "mrktCtg": "KOSPI",
+            "clpr": "105",
+            "vs": "5",
+            "fltRt": "5.00",
+            "mkp": "100",
+            "hipr": "110",
+            "lopr": "95",
+            "trqu": "1000",
+            "trPrc": "105000",
+            "lstgStCnt": "10000000",
+            "mrktTotAmt": "1050000000"
+          },
+          {
+            "basDt": "20240102",
+            "srtnCd": "000002",
+            "isinCd": "KR0000000002",
+            "itmsNm": "ANONYMISED_ISSUER_B",
+            "mrktCtg": "KOSPI",
+            "clpr": "205",
+            "vs": "-5",
+            "fltRt": "-2.38",
+            "mkp": "210",
+            "hipr": "215",
+            "lopr": "200",
+            "trqu": "2000",
+            "trPrc": "410000",
+            "lstgStCnt": "20000000",
+            "mrktTotAmt": "4100000000"
+          }
+        ]
+      }
+    }
+  }
+}

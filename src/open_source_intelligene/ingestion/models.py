@@ -8,7 +8,7 @@ from decimal import Decimal
 import re
 
 
-_KRX_TICKER_RE = re.compile(r"^[0-9A-Z]{6}$")
+_MARKET_TICKER_RE = re.compile(r"^[0-9A-Z]{6}$")
 
 
 def parse_basic_date(value: str) -> date:
@@ -29,8 +29,8 @@ def normalize_optional_ticker(value: object | None) -> str | None:
     if not ticker or ticker == "-":
         return None
     normalized = ticker.upper()
-    if not _KRX_TICKER_RE.fullmatch(normalized):
-        raise ValueError(f"Expected a six-character KRX short code, received {value!r}")
+    if not _MARKET_TICKER_RE.fullmatch(normalized):
+        raise ValueError(f"Expected a six-character market ticker, received {value!r}")
     return normalized
 
 
@@ -81,7 +81,7 @@ class DisclosureRecord:
 
 @dataclass(frozen=True, slots=True)
 class MarketBar:
-    """A daily KRX market observation, deliberately kept as raw market fields."""
+    """A daily market observation, deliberately kept as raw source fields."""
 
     trade_date: date
     market: str
@@ -99,7 +99,7 @@ class MarketBar:
     def __post_init__(self) -> None:
         normalize_optional_ticker(self.ticker)
         if not self.market:
-            raise ValueError("A KRX market label is required")
+            raise ValueError("A market label is required")
         if not self.name:
             raise ValueError("An instrument name is required")
         if self.close_price < 0:
@@ -113,7 +113,7 @@ class MarketBar:
 
 @dataclass(frozen=True, slots=True)
 class InstrumentSnapshot:
-    """A point-in-time KRX instrument-master row used for identifier joins."""
+    """A point-in-time instrument identity observation used for identifier joins."""
 
     as_of_date: date
     market: str
@@ -127,6 +127,6 @@ class InstrumentSnapshot:
     def __post_init__(self) -> None:
         normalize_optional_ticker(self.ticker)
         if not self.isin:
-            raise ValueError("A KRX ISIN is required")
+            raise ValueError("An ISIN is required")
         if not self.name:
             raise ValueError("An instrument name is required")

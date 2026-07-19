@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=69", "wheel"]
+requires = ["setuptools==83.0.0", "wheel==0.47.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -12,11 +12,31 @@ dependencies = []
 
 [project.scripts]
 osi-ingest = "open_source_intelligene.ingestion.cli:main"
+osi-dataset = "open_source_intelligene.dataset.cli:main"
+osi-pilot = "open_source_intelligene.pilot.cli:main"
+osi-pilot-report = "open_source_intelligene.pilot.report_cli:main"
+osi-corpus = "open_source_intelligene.corpus.cli:main"
+osi-corpus-collect = "open_source_intelligene.corpus.collect_cli:main"
+osi-lineage = "open_source_intelligene.evaluation.lineage_cli:main"
 
 [project.optional-dependencies]
 dev = [
-  "pytest",
-  "ruff"
+  "pytest==9.1.1",
+  "ruff==0.15.22"
+]
+model = [
+  "numpy==2.2.6",
+  "safetensors==0.8.0",
+  "torch==2.7.0",
+  "transformers==4.57.1"
+]
+lock = [
+  "pip-tools==7.6.0"
+]
+bootstrap = [
+  "pip==25.0.1",
+  "setuptools==83.0.0",
+  "wheel==0.47.0"
 ]
 
 [tool.setuptools.packages.find]

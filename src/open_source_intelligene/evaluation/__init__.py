@@ -1,1 +1,101 @@
-"""Calibration, ranking, ablations, and stress tests."""
+"""Chronological selection, calibration, ranking, ablations, and replay."""
+
+from .ablations import (
+    REQUIRED_ABLATIONS,
+    AblationDelta,
+    AblationKind,
+    AblationPlan,
+    AblationScore,
+    compare_ablation_scores,
+    remove_document_structure,
+    required_ablation_plan,
+    train_only_timing_derangement,
+)
+from .selection import (
+    CandidateScore,
+    EvaluationPartition,
+    ModelCandidate,
+    SelectionPolicy,
+    SelectionResult,
+    select_candidate,
+)
+from .lineage import (
+    CORRECTION_LINEAGE_LOCK_SCHEMA_VERSION,
+    CORRECTION_LINEAGE_POLICY_ID,
+    CorrectionFamilyEvidence,
+    CorrectionLineageLoader,
+    CorrectionLineageLockV1,
+    LoadedCorrectionLineage,
+)
+from .lineage_collection import (
+    CorrectionLineageCollector,
+    LineageCollectionResult,
+)
+from .metrics import (
+    HorizonMetricSummary,
+    MarginalForecastRecord,
+    ScaleCalibration,
+    fit_scale_calibration,
+    summarize_marginal_metrics,
+)
+from .replay import (
+    ReplayForecast,
+    ReplayPolicy,
+    ReplaySummary,
+    ReplayTrade,
+    run_long_only_replay,
+)
+from .splits import (
+    CorrectionFamilyAssignment,
+    CorrectionFamilyRegistry,
+    EvaluationContractError,
+    TemporalSample,
+    WalkForwardConfig,
+    WalkForwardFold,
+    WalkForwardPlan,
+    build_walk_forward_plan,
+)
+
+__all__ = [
+    "REQUIRED_ABLATIONS",
+    "AblationDelta",
+    "AblationKind",
+    "AblationPlan",
+    "AblationScore",
+    "CandidateScore",
+    "CORRECTION_LINEAGE_LOCK_SCHEMA_VERSION",
+    "CORRECTION_LINEAGE_POLICY_ID",
+    "CorrectionFamilyAssignment",
+    "CorrectionFamilyEvidence",
+    "CorrectionFamilyRegistry",
+    "CorrectionLineageLoader",
+    "CorrectionLineageLockV1",
+    "CorrectionLineageCollector",
+    "EvaluationContractError",
+    "EvaluationPartition",
+    "HorizonMetricSummary",
+    "MarginalForecastRecord",
+    "LoadedCorrectionLineage",
+    "LineageCollectionResult",
+    "ModelCandidate",
+    "SelectionPolicy",
+    "SelectionResult",
+    "ScaleCalibration",
+    "ReplayForecast",
+    "ReplayPolicy",
+    "ReplaySummary",
+    "ReplayTrade",
+    "TemporalSample",
+    "WalkForwardConfig",
+    "WalkForwardFold",
+    "WalkForwardPlan",
+    "build_walk_forward_plan",
+    "compare_ablation_scores",
+    "fit_scale_calibration",
+    "run_long_only_replay",
+    "remove_document_structure",
+    "required_ablation_plan",
+    "select_candidate",
+    "summarize_marginal_metrics",
+    "train_only_timing_derangement",
+]

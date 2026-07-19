@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import json
 import zipfile
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from pathlib import PurePosixPath
 from typing import Iterator, Mapping
@@ -17,8 +19,55 @@ from .models import CorpCode, DisclosureRecord, normalize_optional_ticker, parse
 
 
 DEFAULT_DART_API_BASE_URL = "https://opendart.fss.or.kr/api"
+DART_CORP_CODE_ROW_SCHEMA_VERSION = "1.0"
+DART_DISCLOSURE_INDEX_ROW_SCHEMA_VERSION = "1.0"
+DART_DOCUMENT_ROW_SCHEMA_VERSION = "1.0"
+DART_QUERY_FINGERPRINT_VERSION = "1"
 _NO_DATA_STATUS = "013"
 _UNAVAILABLE_DOCUMENT_STATUSES = {"013", "014"}
+_SENSITIVE_QUERY_KEYS = {"crtfc_key", "api_key", "auth_key", "servicekey"}
+
+
+def canonical_dart_query_parameters(
+    parameters: Mapping[str, str | int | None],
+) -> dict[str, str]:
+    """Return the exact wire-level query shape without credentials or empty values."""
+
+    return dict(
+        sorted(
+            (
+                str(key),
+                str(value),
+            )
+            for key, value in parameters.items()
+            if str(key).lower() not in _SENSITIVE_QUERY_KEYS
+            and value is not None
+            and value != ""
+        )
+    )
+
+
+def dart_query_fingerprint(parameters: Mapping[str, str | int | None]) -> str:
+    """Hash a canonical credential-free DART query parameter mapping."""
+
+    canonical = canonical_dart_query_parameters(parameters)
+    payload = json.dumps(
+        canonical,
+        ensure_ascii=True,
+        sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def _set_query_provenance(instance: object, parameters: Mapping[str, str | int | None]) -> None:
+    canonical = canonical_dart_query_parameters(parameters)
+    expected_fingerprint = dart_query_fingerprint(canonical)
+    provided_fingerprint = getattr(instance, "query_fingerprint")
+    if provided_fingerprint and provided_fingerprint != expected_fingerprint:
+        raise ValueError("DART query fingerprint does not match its canonical parameters")
+    object.__setattr__(instance, "query_parameters", canonical)
+    object.__setattr__(instance, "query_fingerprint", expected_fingerprint)
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +76,11 @@ class CorpCodeSnapshot:
     archive: bytes
     source_url: str
     fetched_at: datetime
+    query_parameters: Mapping[str, str | int | None] = field(default_factory=dict)
+    query_fingerprint: str = ""
+
+    def __post_init__(self) -> None:
+        _set_query_provenance(self, self.query_parameters)
 
 
 @dataclass(frozen=True, slots=True)
@@ -38,6 +92,10 @@ class DisclosurePage:
     raw_response: bytes
     source_url: str
     fetched_at: datetime
+    query_fingerprint: str = ""
+
+    def __post_init__(self) -> None:
+        _set_query_provenance(self, self.query_parameters)
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +105,14 @@ class DocumentArchive:
     member_names: tuple[str, ...]
     source_url: str
     fetched_at: datetime
+    query_parameters: Mapping[str, str | int | None] = field(default_factory=dict)
+    query_fingerprint: str = ""
+
+    def __post_init__(self) -> None:
+        parameters = self.query_parameters or {"rcept_no": self.rcept_no}
+        _set_query_provenance(self, parameters)
+        if self.query_parameters.get("rcept_no") != self.rcept_no:
+            raise ValueError("DART document query must contain its exact receipt number")
 
 
 class DartClient:
@@ -71,13 +137,15 @@ class DartClient:
         """Download the official corporation-code ZIP and parse its XML contents."""
 
         endpoint = self._endpoint("corpCode.xml")
-        response = self._get_binary(endpoint, {"crtfc_key": self._api_key})
+        params = {"crtfc_key": self._api_key}
+        response = self._get_binary(endpoint, params)
         records = self._parse_corp_code_archive(response.body)
         return CorpCodeSnapshot(
             records=records,
             archive=response.body,
             source_url=endpoint,
             fetched_at=datetime.now(timezone.utc),
+            query_parameters=params,
         )
 
     def iter_disclosure_pages(
@@ -88,6 +156,7 @@ class DartClient:
         corporate_class: str | None = None,
         corp_code: str | None = None,
         disclosure_type: str | None = None,
+        before_request: Callable[[], None] | None = None,
     ) -> Iterator[DisclosurePage]:
         """Yield every index page while retaining corrections as independent rows."""
 
@@ -119,8 +188,19 @@ class DartClient:
                 "page_no": page_number,
                 "page_count": 100,
             }
+            if before_request is not None:
+                before_request()
             response, payload = self._get_json(endpoint, params, allow_no_data=True)
             if payload is None:
+                yield DisclosurePage(
+                    records=(),
+                    page_number=1,
+                    total_pages=1,
+                    query_parameters=canonical_dart_query_parameters(params),
+                    raw_response=response.body,
+                    source_url=endpoint,
+                    fetched_at=datetime.now(timezone.utc),
+                )
                 return
 
             total_pages = int(payload.get("total_page") or 1)
@@ -128,11 +208,7 @@ class DartClient:
             if not isinstance(items, list):
                 raise SourcePayloadError("OpenDART list response has a non-list 'list' field")
             records = tuple(self._normalize_disclosure(item) for item in items)
-            safe_query_parameters = {
-                key: value
-                for key, value in params.items()
-                if key != "crtfc_key" and value is not None
-            }
+            safe_query_parameters = canonical_dart_query_parameters(params)
             yield DisclosurePage(
                 records=records,
                 page_number=page_number,
@@ -152,7 +228,8 @@ class DartClient:
         if len(rcept_no) != 14 or not rcept_no.isdigit():
             raise ValueError("rcept_no must be a fourteen-digit DART receipt number")
         endpoint = self._endpoint("document.xml")
-        response = self._get_binary(endpoint, {"crtfc_key": self._api_key, "rcept_no": rcept_no})
+        params = {"crtfc_key": self._api_key, "rcept_no": rcept_no}
+        response = self._get_binary(endpoint, params)
         members = self._inspect_zip(response.body)
         return DocumentArchive(
             rcept_no=rcept_no,
@@ -160,6 +237,7 @@ class DartClient:
             member_names=members,
             source_url=endpoint,
             fetched_at=datetime.now(timezone.utc),
+            query_parameters=params,
         )
 
     def _endpoint(self, name: str) -> str:

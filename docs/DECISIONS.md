@@ -84,3 +84,252 @@ their artifact manifests, alongside later model outputs.
 **Why:** Canonical source rows still contain provider data and provenance. They
 must remain local unless a separate, explicit data-governance decision permits
 versioning or redistribution.
+
+## DEC-009 — Financial Services Commission is the sole market-price provider
+
+**Status:** accepted, 2026-07-18<br>
+**Decision:** Retire the previous direct-exchange API collection, credentials, endpoint mappings,
+and CLI commands. The only market-price provider for the MVP is the Financial
+Services Commission Stock Price Information Open API
+(`getStockPriceInfo`) through the Public Data Portal. Its paginated daily rows
+are the sole source of raw OHLCV and same-date ticker/ISIN identity
+observations; there is no separate instrument-master dependency.
+
+**Point-in-time amendment:** Keep the execution rule from DEC-002 — first
+observed Korean-equity session strictly after receipt date `D` at open — but
+admit a market bar only when both its `trade_date < D` and its FSC-declared
+next-business-day 13:00 KST availability precedes that execution open. The
+availability resolver must derive the relevant business/session date and
+fail closed when it cannot do so. Future bars remain labels only.
+
+**Why:** The FSC service is the user-approved, official, credentialed source
+now available to the project. Its authentication, pagination, daily identity
+fields, and delayed publication semantics differ materially from the retired
+client. Persisting trade date separately from declared availability prevents a
+source-access timing leak, including around weekends and holidays, without
+hard-coding a blanket `D-2` rule.
+
+## DEC-010 — Input-conditioned dynamic latent-slot allocation
+
+**Status:** accepted, 2026-07-18<br>
+**Decision:** Replace the planned fixed latent-slot count with a finite
+candidate capacity `K_max` and per-observation, input-conditioned,
+differentiable learned gates. The gates determine slot activation weights and
+the active subset for each document. No semantic slot labels, event taxonomy,
+or fixed active-slot count is prescribed.
+
+`K_max` is a tensor-shape and compute bound only. Its value, gate
+parameterisation, and sparsity/diversity regularisation are selected using
+chronological training/validation data and the compute budget; they must never
+be selected from final-test performance. The selected configuration and each
+forecast's gate profile / active-slot summary become model provenance.
+
+**Why:** The research should let the encoder discover opaque variables and the
+number of actively useful slots per document, rather than force an arbitrary
+human-chosen count. A finite capacity still preserves reproducible shapes,
+bounded computation, and a testable experiment contract.
+
+## DEC-011 — Evidence-backed conservative FSC availability policy
+
+**Status:** accepted, 2026-07-18<br>
+**Decision:** Implement FSC availability as policy
+`next-complete-business-session-1300-kst/v1`. Until the project acquires and
+versions an independently verified provider-business calendar, the next fully
+evidenced Korean-equity session is the conservative proxy for the provider's
+“next business day.” Its 13:00 KST timestamp must be strictly earlier than the
+first execution timestamp; equality is unavailable.
+
+An open session requires complete non-empty KOSPI and KOSDAQ evidence. A
+weekend rule or complete dual-market zero-row response can verify a closure;
+an unclassified date, partial market, or mixed empty/non-empty pair is unknown
+and fails closed. Every accepted bar and its exact-cutoff same-date instrument
+identity retain the policy ID and deterministic calendar fingerprint. A stale
+identity is not forward-filled.
+
+**Why:** The FSC description fixes the release time but does not itself give
+this project a separately versioned provider-office calendar. Moving release
+earlier on an assumed office day could leak data. The next complete market
+session can delay admissibility but cannot make it earlier, so the error is
+conservative. A later official calendar may replace this proxy only under a new
+policy version and regression suite.
+
+## DEC-012 — Exact source lock and deterministic offline dataset artifacts
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** Every offline dataset build must start from one explicit
+`SourceLockV1` that names the exact manifest and content SHA-256 for all DART
+and FSC inputs. Readers must use a fixed zone/provider/collection/suffix
+registry and may not scan by date, mtime, or “latest” identity. Missing,
+ambiguous, corrupt, schema-incompatible, or cross-artifact-inconsistent source
+data is build-fatal; ordinary observation ineligibility is recorded separately
+with a stable exclusion reason.
+
+The processed build is timestamp-free and content-deterministic. It stores the
+canonical source lock, build spec, model-ready examples, exclusions, quality
+summary, and a final manifest under a `build_id` derived from the exact lock,
+specification, calendar, and retained/excluded outcomes. Repeating the same
+lock/spec must produce byte-identical files. The command must not load `.env`,
+credentials, or ingestion clients.
+
+**Why:** The local data root can contain multiple valid and legacy artifacts for
+one date. An implicit latest-file choice would make results machine- and
+time-dependent, while timestamps in processed outputs would defeat byte-level
+reproducibility. Separating fatal source corruption from research exclusions
+also prevents a broken dataset from appearing to be a valid low-coverage one.
+
+## DEC-013 — One-issuer mechanical pilot before model implementation
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** Use the previously source-smoked issuer `corp_code=00146232` and
+the single DART receipt date 2024-01-02 as the first real pipeline pilot. Lock
+all required FSC KOSPI/KOSDAQ weekdays from 2023-09-25 through 2024-01-10 so
+the example can contain the declared 60-session context and five-session label
+path. Construct the lock only from artifacts returned by this bounded run and
+require two byte-identical offline builds before encoder work begins.
+
+This pilot is a mechanical source, parsing, identity, availability, label, and
+traceability gate. It may not be used to claim population coverage, choose a
+model configuration, estimate predictive performance, or tune on its future
+return. Its single-issuer selection and recovered document parse must remain
+visible in the data card.
+
+**Why:** A one-issuer pilot bounds credentialed collection while still exercises
+the full original document, universe-wide official price snapshots, a real
+correction-marked filing, 60-session context, and multi-horizon labels. Reusing
+an issuer selected during the earlier source smoke avoids selecting this pilot
+from observed model performance, but it still carries explicit selection bias.
+
+## DEC-014 — Lossless encoder adapters and isolated modern model environment
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** Pin KoBigBird code, KoBigBird weights, and PatchTST code to full
+immutable revisions and integrate them only through main-repository adapters.
+Do not install or invoke the forks' task-specific legacy environments. Keep the
+model dependency set in a separate optional extra so ingestion and offline
+dataset builds remain dependency-light and credential-free.
+
+The document adapter must retain every normalized structural block and every
+token. A finite chunk bound may fail an example explicitly but may not truncate
+it. The market adapter receives only availability-gated pre-entry raw FSC
+channels plus their observed masks, exposes pre-head PatchTST states, and never
+receives future label bars or audit provenance. Pretrained weights whose model
+card does not establish redistribution rights may be loaded locally at the
+pinned revision but may not be redistributed by this project.
+
+**Why:** The audited KoBigBird classification path silently truncates and both
+forks pin obsolete training stacks. Narrow adapters preserve upstream/source
+provenance while enforcing this project's full-document, point-in-time, and
+feature-separation contracts. A distinct modern environment prevents model
+packages from destabilising exact source and dataset reconstruction.
+
+## DEC-015 — Validation-only selection, sealed test, and conservative replay
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** Build expanding walk-forward folds on observed entry/label session
+indices. Purge overlapping train labels, place a fixed embargo after validation,
+and keep correction families out of multiple partitions. Candidate selection and
+scale calibration accept validation records only; any final-test score presented
+to the selector is a contract error. The first decoder baseline is a correlated
+Gaussian over raw 1/3/5-session returns with a learned Cholesky scale.
+
+Require the full, document-only, market-only, structure-removed, and train-only
+timing-shuffle variants on identical sealed-test folds/sample support. Use a
+long-only replay baseline with predeclared capital, fee, slippage, participation,
+square-root impact, halt, and tradability constraints. Replay results cannot feed
+model selection.
+
+The DART index's correction marker is not a family link. Evaluation therefore
+requires a separately hashed, source-derived correction-family registry and fails
+closed on any missing receipt rather than grouping by report-name heuristics.
+
+**Why:** Chronological order alone does not prevent target overlap, selection
+leakage, correction-version leakage, or optimistic execution assumptions. These
+contracts keep capacity selection, calibration, final evaluation, and downstream
+trading claims auditable and separate.
+
+## DEC-016 — Result-independent corpus plan and resumable exact collection
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** Fix the chronological train, validation, and sealed-test dates;
+market lookback/label coverage; Y/K disclosure universe; KOSPI/KOSDAQ calendar;
+query batch size; minimum sample support; seed; and hard request/page/document/
+weekday/raw-byte budgets in `CorpusPlanV1` before collection. Persist the plan,
+DART query plan, FSC date plan, and their hashes as an immutable plan bundle.
+
+Collect only those planned units. Before each external request, atomically
+reserve its request budget in a credential-free, content-hashed ledger. Commit
+only complete DART query batches, normalized document outcomes, and two-market
+FSC dates. A resumed run must verify every exact artifact hash before skipping
+the unit. Finalization requires all planned queries/dates, global receipt
+uniqueness, exactly one document success/failure per disclosure, and one
+`CorpusSourceLockV1`; empty OpenDART result `013` responses remain lockable raw
+evidence rather than disappearing from coverage.
+
+The result-independent DART batch ID is distinct from each page's wire-query
+fingerprint because pagination changes `page_no`. Raw-byte budgets cover bytes
+admitted to immutable local storage; an already-issued response that would
+cross the cap is not persisted, while its pre-reserved request remains counted.
+
+**Why:** Selecting dates or stopping collection after seeing model outcomes
+would bias the research universe. Exact plan and ledger hashes make scope drift,
+partial pagination, silent retries, budget overrun, and reuse of corrupt local
+artifacts observable and fail closed without storing credentials or provider
+rows in Git.
+
+## DEC-017 — Official DART viewer receipt links are the correction-lineage source
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** The OpenDART index's correction marker remains insufficient for
+family grouping, but the official DART filing-detail viewer exposes explicit
+receipt links under `select#family`. Snapshot that page only for every
+correction-marked corpus receipt, persist its exact raw HTML and receipt-only
+normalized rows locally, and derive families solely from its
+`rcpNo=<14 digits>` option values.
+
+Require one exact selector, inclusion of the requested receipt, unique receipt
+values, identical membership for overlapping snapshots, and exact raw/manifest/
+normalized hashes. All corpus receipts linked by those snapshots share a family;
+remaining unmarked/unlinked corpus receipts become source-lock-anchored
+singletons. Every receipt must appear in `CorrectionFamilyRegistry`; visible
+labels, report names, issuer, dates, and proximity are forbidden grouping inputs.
+
+The viewer is public and needs no API credential, but its HTML shape is not an
+OpenDART API schema. Any shape drift fails closed under a new parser/policy
+version. The exact HTML remains Git-ignored and is never copied into a model
+feature, evidence card, or public report.
+
+**Why:** The official viewer provides the missing original/correction receipt
+relationship directly, while heuristic text grouping can silently combine
+unrelated filings or separate true revisions. Exact snapshots make the useful
+official HTML evidence auditable despite its weaker schema stability.
+
+## DEC-018 — Exact G0 runtime, dependency, fork, and executable-code boundary
+
+**Status:** accepted, 2026-07-19<br>
+**Decision:** The reproducible G0 baseline is the local prototype-baseline commit
+created from the pre-G0 parent
+`780d208eb0e674aa5cf1bc3e285ef1ea116cc430`. Its reference runtime is 64-bit
+CPython 3.12.13 on Windows x86-64. Installation must use the exact hashed binary
+distributions in `requirements.lock`, validate its metadata against
+`pyproject.toml`, install the project editable without dependency resolution or
+build isolation, and pass `pip check`.
+
+Bind every Python file below `src/open_source_intelligene` plus the declared
+dependency/runtime configuration inputs in the checked-in file-level
+`configs/executable-code-lock.json`. Verification must reject any drift from its
+tree hash. Audit KoBigBird and PatchTST as separate clean adjacent repositories
+at their exact commits and LICENSE hashes; do not equate the adjacent KoBigBird
+source audit with the current Transformers-backed runtime or with unresolved
+model-weight rights/file hashes. Keep credentials, provider bytes, weights,
+checkpoints, and sealed artifacts outside Git.
+
+The `G1`–`G8` names in earlier documents and Worklog entries remain immutable
+historical phase labels. They do not establish completion of the stricter
+G0–G12 research gates introduced by `IMPLEMENTATION_GOAL.md`. G0 is a
+pre-execution prototype baseline: no real-corpus fit, selection/calibration,
+final refit, or sealed-test open occurred.
+
+**Why:** An installable working directory is not a reproducibility boundary.
+Exact interpreter, dependency bytes, executable inputs, fork state, and honest
+goal semantics make later preregistration and sealed evaluation attributable to
+one auditable baseline without overstating prototype completion.

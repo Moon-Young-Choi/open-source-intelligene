@@ -141,3 +141,418 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   (`Initial open-source-intelligene foundation`) and pushed it to `origin/main`.
 - Re-ran validation before publication: Ruff passed and `pytest` passed 25
   tests. No `.env` value or raw/bronze/silver provider artifact was committed.
+
+## 2026-07-18 18:28 KST - Financial Services Commission price-source adoption
+
+- The user confirmed that a Public Data Portal credential for the Financial
+  Services Commission Stock Price Information API has been acquired. Its value
+  was not inspected, printed, or written to a document.
+- Retired the previous direct-exchange source contract. The Financial Services
+  Commission `getStockPriceInfo` API is now the only planned market-price
+  provider; direct-exchange credentials, approvals, endpoint mappings, and
+  collection commands are outside the active project plan.
+- Rewrote the source contract, current state, charter, overview, README,
+  environment example, and base configuration around FSC query-key
+  authentication, paginated daily rows, and same-row ticker/ISIN identity
+  observations. No raw price data was collected.
+- Added DEC-009. Because FSC publishes trade-date `T` data after 13:00 KST on
+  the next business day, market context now requires both `trade_date < D` and
+  provider-declared availability before the first post-`D` execution open. The
+  future implementation must use an availability resolver rather than a fixed
+  `D-1` or `D-2` shortcut.
+- The pre-existing legacy price client and tests were deliberately not executed
+  or renamed. The exact next code task is an atomic FSC paginated-client
+  replacement followed by a one-date local schema smoke test and redacted
+  fixture; see `PROJECT_STATE.md` and `data-sources.md`.
+
+## 2026-07-18 18:35 KST - FSC documentation migration verification
+
+- Re-ran the repository test suite without external source calls: `pytest -q`
+  passed **25 tests**.
+- Ran `ruff check src tests`; all checks passed.
+- Searched Markdown, text, environment-example, and YAML configuration files.
+  No active direct-exchange credential, endpoint, or collection-command
+  reference remains. Earlier direct-exchange wording remains only in the
+  append-only historical Worklog and superseded DEC-002 record.
+
+## 2026-07-18 18:59 KST - Dynamic-slot plan and FSC local-key status
+
+- The user reported that the FSC Public Data Portal key is now stored in the
+  ignored local `.env`. Its value was not read, printed, copied, or used in an
+  API request; this entry records only the reported configuration status.
+- Replaced the planning contract's fixed slot count with a finite compute bound
+  `K_max` plus document-conditioned differentiable learned gates. Active slot
+  subsets and weights are now planned to vary by observation without
+  human-assigned slot meanings or a target active-slot count.
+- Recorded the selection rule: `K_max`, gate parameterisation, and
+  sparsity/diversity regularisation will be selected with chronological
+  train/validation data and a compute budget, never with final-test
+  performance. Gate profiles and active-slot summaries are planned forecast
+  provenance.
+- Updated the base configuration, architecture boundary, README, charter,
+  overview, mutable state, environment example, and DEC-010. No model code,
+  FSC client, source data collection, or external request was implemented or
+  executed in this change.
+
+## 2026-07-18 19:00 KST - Dynamic-slot plan verification
+
+- Re-ran the local repository checks after the plan/configuration update:
+  `pytest -q` passed **25 tests** and `ruff check src tests` passed.
+- Re-scanned active documentation and configuration: no fixed numeric
+  `latent_slots` setting remains; historical DEC-006 and prior Worklog entries
+  were preserved as required by the append-only record.
+- No FSC credential value, raw provider response, or external API call was
+  accessed during verification.
+
+## 2026-07-18 19:46 KST - FSC paginated source-client replacement
+
+- Replaced the retired direct-exchange client with
+  `FscStockPriceClient` for the FSC Public Data Portal
+  `getStockPriceInfo` operation. The client uses query `serviceKey`
+  authentication, requests JSON, follows
+  `pageNo`/`numOfRows`/`totalCount`, and fails closed on HTTP/API errors,
+  inconsistent pagination, date/market mismatch, duplicate tickers, and
+  missing OHLC fields.
+- Each accepted FSC row now produces both a source-neutral `MarketBar` and a
+  same-date `InstrumentSnapshot` containing ticker/ISIN/name/market identity.
+  No separate instrument-master API is called or assumed.
+- Replaced the two legacy collection commands with one
+  `fsc-stock-prices --date ... --market KOSPI|KOSDAQ` command. Removed the
+  legacy client module and client tests; source-neutralised the remaining PiT
+  model wording without changing its cutoff behavior.
+- Added page-level raw persistence under `provider=fsc`. Complete bronze
+  market-bar and instrument-observation artifacts carry all raw-page SHA-256
+  values, and their identity includes a digest of that page set. URL and
+  manifest tests confirm that query credentials are redacted.
+- Cross-checked the endpoint, JSON/XML option, pagination parameters, market
+  filter, and next-business-day 13:00 KST update note against the official
+  Public Data Portal documentation, last modified there on 2026-01-02.
+- Verification: `pytest -q` passed **35 tests**, `ruff check src tests`
+  passed, and CLI help exposes only the DART commands plus
+  `fsc-stock-prices`.
+- The local FSC credential value was not inspected or printed, and no real FSC
+  API request or provider row was accessed. The next action is the one-date,
+  two-market credentialed schema smoke test.
+
+## 2026-07-18 20:08 KST - G1/G2 FSC real-response and source-contract completion
+
+- Used the ignored local credential for a bounded 2024-01-02 contract smoke.
+  KOSPI completed in one page with 953 rows; KOSDAQ completed in two pages with
+  1,704 rows. The credential and provider row values were not printed, copied,
+  committed, or written to this log.
+- Preserved the immutable raw page hashes
+  `1897eae566c34f7c58904ac1fea7db895794a3c9fcf86920c1a47189b60734e0`,
+  `fcfd4a1bc30b4e95db50be7fe128df0d4018faab0991bb6c891884eac8ca18f9`,
+  and `4654a1185968342255086c45bcc91fd5a708d635a243d6c811d7b3bac5348a81`.
+  Derived KOSPI bar/instrument hashes are
+  `0ca591ee62fbab24ee0eee14bd86daf5dd6ac8e13ea0732193bd1ba6efe91954`
+  and `d30f0d380ba42de8e61ce00f3f25e439bd6deab9bc3f3110f90d1d6c73211a88`;
+  KOSDAQ hashes are
+  `9a8aaf138cdb8630a0d1ef6d99617aae3f4db3b225b94f8b12cec46aeb9375a2`
+  and `3b3cdd314d9f92d76467c42db41e96f4ee231dad2f05762efd3a967f0aec6b9e`.
+- Verified the real envelope and field names without logging row values. Fixed
+  source schema `1.0`, added a fully synthetic/anonymised schema fixture, and
+  covered empty, single-item, multiple-item, pagination-metadata, and complete
+  KOSPI/KOSDAQ market-day cases.
+- Compared a known 5:1 stock-split boundary using booleans only. Both reported
+  close and listed-share counts moved by approximately the split factor, so
+  schema `1.0` records `price_basis` as
+  `provider_reported_unadjusted_nominal_ohlc`.
+- Added schema version and price basis to configuration, snapshot validation,
+  and manifest metadata. New immutable manifest identities include
+  `schema-v1.0`, preventing an older first-write manifest from being reused as
+  the current contract. The versioned KOSPI/KOSDAQ manifests contain neither a
+  `serviceKey` field nor its value.
+- Focused verification after the identity change passed **16 tests** and Ruff.
+  G1 and G2 are complete. G3 availability-aware point-in-time enforcement is
+  now the active goal; no model implementation has started.
+
+## 2026-07-18 20:25 KST - G3 availability-aware PiT completion
+
+- Added source-neutral `CompleteSnapshotRef`, `MarketDayEvidence`,
+  `CompleteMarketSession`, typed calendar errors, contiguous civil-date
+  coverage, and deterministic calendar fingerprints. An open session requires
+  every configured market; an unknown date cannot be inferred as a holiday.
+- Added availability policy `next-complete-business-session-1300-kst/v1` with
+  timezone-aware `AvailabilityStamp` provenance and strict
+  `available_at < first_execution_at`. The next fully evidenced market session
+  is the conservative proxy for the provider's next business day; unresolved
+  successors and equality fail closed.
+- Added the FSC evidence adapter. Complete non-empty KOSPI and KOSDAQ artifacts
+  create an open day; a complete dual-zero-row pair verifies a closure; a
+  one-sided or mixed empty/non-empty pair is rejected. Persisted raw-page hashes
+  are checked against the in-memory source bytes before evidence is created.
+- Reworked `DailyObservationBuilder` and `DailyDatasetExampleBuilder` to require
+  the resolver. Every context bar and the exact-cutoff same-date instrument
+  identity carry matching availability policy/calendar provenance. Weekend and
+  continuous-closure cases skip still-unpublished recent bars, stale identity
+  forward-fill is rejected, and future labels remain disjoint from inputs.
+- Kept date-only calendar helpers only for legacy fixture callers. An
+  evidence-backed calendar now rejects that fallback, so the active path cannot
+  bypass timestamped availability.
+- Added DEC-011 and updated README, source contract, overview, and mutable state.
+  Verification: `pytest` passed **61 tests** and `ruff check src tests` passed.
+  No credential, provider row, external API call, model implementation, commit,
+  or push was involved in G3.
+- Read-only G4 audit found both older unversioned and schema `1.0` FSC artifacts
+  for the same 2024-01-02 markets. Therefore G4 begins with an exact
+  manifest/content-hash `SourceLockV1`; filesystem mtime or “latest” selection
+  is forbidden.
+
+## 2026-07-19 09:01 KST - G4 exact source lock and offline dataset completion
+
+- Preserved the existing dirty worktree and completed `ArtifactRef`,
+  `SourceLockV1`, the strict persisted-artifact reader, and the locked DART/FSC
+  domain loader. Exact manifest/content hashes, suffix/collection registry,
+  redaction, byte count, schema/price basis, raw/silver linkage, pagination,
+  and same-row identity mismatches fail closed.
+- Scoped `.gitignore`'s runtime `/artifacts/` rule to the repository root so
+  `src/open_source_intelligene/artifacts/` is no longer silently ignored. Added
+  `data/test-tmp/` to the ignored test-scratch zones; no provider data was
+  deleted or moved.
+- Added deterministic dataset output schema v1 and `osi-dataset build` /
+  `python -m open_source_intelligene.dataset build`. The command requires an
+  explicit source-lock path and does not load `.env`, credentials, or ingestion
+  clients.
+- Each processed build emits canonical `source-lock.json`, `build-spec.json`,
+  `examples.jsonl`, `exclusions.jsonl`, `quality-summary.json`, and
+  `build-manifest.json`. Re-running the same lock/spec reuses the exact
+  `build_id` and byte-identical files; unexpected files or existing-content
+  drift are fatal.
+- Added retained-example serialization, decimal/date/provenance, immutable
+  output drift, and end-to-end credential-free CLI tests. Added DEC-012 and
+  updated README, overview, and mutable state.
+- Initial default Windows temp tests failed because the user temp directory was
+  inaccessible; a long workspace-local basetemp then exposed the Windows path
+  limit. Verification with a short ignored workspace-local basetemp passed:
+  `pytest -q -p no:cacheprovider --basetemp data/test-tmp/g4v4` reported
+  **111 passed**, and `ruff check src tests` passed.
+- No credential value, provider row, external API request, model code, commit,
+  or push was involved. G5 small complete pilot is now the active phase.
+
+## 2026-07-19 09:17 KST - G5 real pilot and data-quality gate completion
+
+- Added a bounded `PilotCollector` and CLI that construct a lock only from the
+  exact artifacts returned by the run. The collector reports count-only
+  progress, records typed document failures without provider bodies, and
+  validates the completed lock through the strict offline loader.
+- Used the configured local DART and FSC credentials without inspecting,
+  printing, or recording either value. The fixed pilot queried issuer
+  `corp_code=00146232`, DART date 2024-01-02, and every weekday from 2023-09-25
+  through 2024-01-10 for both FSC markets.
+- The bounded external run completed one DART page, one disclosure, one original
+  ZIP/silver document bundle, 78 classified weekdays, 70 complete open dates,
+  8 dual-market zero-row closures, and 156 FSC snapshots. No document collection
+  or normalization failure occurred.
+- Created source lock
+  `4ec57a56ba4afb2c407bcc73f95bf9385ced0fa5f8a1822ded896cb02efbeed3`.
+  All exact manifests and provider data remain in Git-ignored local `data/`.
+- Ran the credential-free 60-session, 1/3/5-horizon dataset build twice. Both
+  runs returned build ID
+  `b4d4c697dbb3c34925c2cac20a0b6e36660b73c9409d089fc469e63cacb168a3`
+  and build-manifest SHA-256
+  `481f0d2d045504f549b7d0338d1fc35c57fc209fb4cf2e48862d944efe36d700`.
+  The result retained one example and excluded none.
+- Added a credential-free aggregate pilot report. The example has exactly 60
+  context and 5 label sessions; document-hash traceability, strict pre-receipt
+  context, strict pre-entry availability, next-session entry, context/label
+  disjointness, and one-ISIN continuity all pass.
+- Added `docs/PILOT_DATA_CARD.md` and DEC-013. The card records the one-issuer
+  selection limitation, correction marker, one recovered HTML member with 61
+  structural blocks, nominal-unadjusted price basis, source revision limits,
+  and the absence of any model/performance claim.
+- Verification after the pilot/report code: `pytest -q -p no:cacheprovider
+  --basetemp data/test-tmp/g5v3` passed **112 tests**, Ruff passed, and
+  `git diff --check` found no whitespace errors. No commit or push was made.
+- G1 through G5 are closed. Encoder/model work may now start from the locked
+  pilot contract; final-test data remains forbidden for `K_max` or gate tuning.
+
+## 2026-07-19 09:43 KST - G6 encoder adapters and trainable core completion
+
+- Audited clean adjacent KoBigBird and PatchTST worktrees at exact commits
+  `0d46da938def21fb8120b9a39a1aa52685353c5c` and
+  `204c21efe0b39603ad6e2ca640ef5896646ab1a9`. Both license files are Apache-2.0
+  bytes with SHA-256
+  `1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6`.
+- Locked KoBigBird weights to model-repository revision
+  `8a37e13f8166f9c9ffbd32c4040ef0d919406b66`. The model card declares no
+  weight-license metadata and has no license file, so local loading is allowed
+  for research but redistribution is not claimed. Added `ADAPTER_AUDIT.md` and
+  DEC-014.
+- Added framework-neutral encoder/provenance contracts, a feature/label/audit
+  input separator, and lossless structure-aware document token chunk plans.
+  Every token maps back to its source DART block; explicit compute overflow is
+  an error and never truncates.
+- Added the KoBigBird adapter and a pinned-fork PatchTST adapter. PatchTST sees
+  only the eight availability-gated raw FSC channels plus their observed masks
+  and exposes pre-forecast-head patch states. Neither legacy fork requirements
+  file was installed.
+- Added input-conditioned learned candidate slots and gates, source-block and
+  slot-market attention, sparsity/diversity terms, cross-modal fusion, and a
+  positive-definite correlated Gaussian 1/3/5-session decoder. End-to-end NLL
+  tests confirm gradients reach both encoder boundaries.
+- Isolated model packages in the optional `model` extra: NumPy 2.2.6, PyTorch
+  2.7.0 CPU, and Transformers 4.57.1. Version 4.57.0 was rejected after pip
+  marked it yanked. A failed first PyTorch install was caused by the Windows
+  long-path limit; it was repaired through temporary drive `T:` and that
+  mapping was removed. No model weights were downloaded.
+- Full verification passed **120 tests**, Ruff, and `git diff --check` (line-ending
+  warnings only). No provider request, credential read, raw-data change,
+  checkpoint, commit, or push occurred. G7 chronological selection and forecast
+  provenance are now active.
+
+## 2026-07-19 10:04 KST - G7 chronological evaluation and report contracts
+
+- Added expanding walk-forward folds on entry/label session indices with label
+  purge, a validation-to-test embargo, deterministic fold IDs, and correction-
+  family isolation. Added an exact `CorrectionFamilyRegistry`; a missing receipt
+  is fatal because the current DART index exposes only a correction marker, not
+  reliable original/correction lineage.
+- Added canonical model candidates and a selector that accepts validation scores
+  only, requires identical fold sets, records finite `K_max`, and rejects any
+  train/final-test metric. Added validation-only conformal scale calibration and
+  horizon NLL, CRPS, coverage/error, direction, and rank metrics.
+- Added a train/validation-only PyTorch fold trainer with early stopping, gradient
+  clipping, sparse/diversity loss, and deterministic safetensors checkpoint bytes.
+  `ModelTrainingBatch` rejects final-test input.
+- Added constrained long-only replay with positive-score/tradability gates,
+  max names/position, turnover participation, fees, two-way slippage, and
+  square-root impact. Added full, document-only, market-only, structure-removed,
+  and deterministic train-timing-shuffle ablations on identical sealed-test
+  support.
+- Added selected experiment/checkpoint provenance, main source/config code locks,
+  full gate profiles, DART block and FSC patch evidence pointers, immutable model
+  and forecast artifacts, and claim-scoped JSON/Markdown research reports. Raw
+  provider text/rows are not copied into evidence cards.
+- Added DEC-015, `IMPLEMENTATION_GOAL.md`, `MODEL_CARD.md`, and
+  `EVALUATION_PROTOCOL.md`. The goal now separates G7 code completion from G8-G10
+  corpus, real training, sealed-test, and portfolio execution.
+- Full verification passed **139 tests**, Ruff, and `git diff --check` (line-ending
+  warnings only). The verified model/evaluation/reporting code lock was
+  `e8d671811de39ca05ca682b4248dd818628ee938f93f766944d45b98336fe8a8`
+  across 23 files. No weights, provider data, credentials, external source calls,
+  empirical metrics, commit, or push were produced. G8 corpus pre-registration
+  and collection are now active.
+
+## 2026-07-19 10:36 KST - G8 preregistration and resumable corpus collector
+
+- Added `CorpusPlanV1` with immutable chronological train/validation/sealed-test
+  periods, market coverage, Y/K query partitions of at most 92 inclusive days,
+  KOSPI/KOSDAQ weekday plans, minimum support, horizons/seed, and hard DART page,
+  disclosure, document, FSC weekday, external-request, and admitted-raw-byte
+  budgets. `osi-corpus` emits the canonical plan plus query/date JSONL manifests.
+- Added `CorpusSourceLockV1` for multiple complete DART queries sharing one FSC
+  calendar. Strict readers and the credential-free dataset command now accept
+  either the original pilot lock or the corpus lock without scanning the data
+  root or selecting a latest artifact.
+- Added a strict content-hashed collection ledger and `CorpusCollector` /
+  `osi-corpus-collect`. Requests are reserved before dispatch; only complete
+  query batches, one document outcome per receipt, and complete two-market FSC
+  dates become resume boundaries. Resume verifies exact artifact hashes before
+  skipping work; finalization requires all preregistered units and exact global
+  receipt accounting.
+- Preserved OpenDART `013` no-data bodies as one empty raw/bronze page so an
+  empty planned query has exact evidence. Separated result-independent batch IDs
+  from page-specific wire-query fingerprints, which differ across `page_no`.
+- Audited the official OpenDART disclosure-index and original-document API
+  guides. They expose correction markers/independent receipts but no documented
+  original-receipt link. Added `CORRECTION_LINEAGE_AUDIT.md` and kept evaluation
+  fail-closed instead of inferring families from report names, dates, or `rm`.
+- Synthetic end-to-end collection finalized one two-query/five-weekday corpus,
+  then resumed it with zero new client calls. A raw-byte cap test confirmed the
+  request remains counted while an over-budget response is not admitted.
+- Verification: `pytest -q -p no:cacheprovider --basetemp data/test-tmp/g8-full`
+  passed **150 tests**; Ruff and `git diff --check` passed. The current main
+  model/evaluation/reporting lock is
+  `791ddb6d5960422dd17cb42890774f205d63d749f574a6786d788f3b637772f3`
+  across 23 source/config files. No broad credentialed backfill, model-weight download,
+  empirical training, commit, or push was performed. One concrete real corpus
+  scope and authoritative correction-lineage source remain required for G8.
+
+## 2026-07-19 10:51 KST - Official DART correction-lineage source resolved
+
+- Re-audited the official DART filing detail for the fixed correction-marked
+  pilot after the OpenDART API guides showed no original-receipt field. The
+  public official viewer exposes `select#family` with explicit
+  `rcpNo=<14 digits>` option values for the original and correction versions.
+- Added `DartCorrectionFamilyClient`, exact UTF-8 HTML parsing that ignores
+  visible labels, raw/bronze persistence, strict artifact registry entries,
+  `CorrectionLineageLockV1`, full-corpus assignment loader, and bounded
+  `osi-lineage`. Missing/duplicate selectors, invalid receipt values,
+  conflicting overlapping snapshots, missing marked receipts, raw/normalized
+  drift, or source-lock mismatch fail closed.
+- Ran one public, credential-free viewer request for the already fixed pilot
+  under a 1-request/2-MiB cap. The 40,772-byte exact page exposed seven official
+  family receipts. The current one-receipt corpus received one assignment under
+  lineage lock
+  `3b7c3e07d9192c27e2b581e042dc17c593aa29520a058727d388f0a8a89a9b72`
+  and registry
+  `00b2887c78ccaaea62e28789d8d256012a1e503248fc2bcd149864f04bbce1fb`.
+- Re-ran the same command. It strictly restored the existing artifacts/lock and
+  emitted the same IDs with zero external requests. Exact raw HTML and receipt
+  rows remain in Git-ignored `data/`; no visible report label or provider body
+  was added to tracked artifacts.
+- Added DEC-017 and corrected the earlier API-only audit conclusion: the APIs
+  have no lineage field, while the official viewer does. A full-corpus lineage
+  run still depends on first freezing and collecting the concrete G8 corpus.
+- Final verification passed **154 tests**, Ruff, and `git diff --check`. The
+  updated 26-file model/evaluation/reporting code lock is
+  `d76e3b02c1b2edb6155b649b94b80019fb75145254981b4929d57881db7f19fd`.
+
+## 2026-07-19 13:19 KST - G0 reproducible pre-execution baseline frozen
+
+- Audited the accumulated source/PiT/model/evaluation prototype against the new
+  strict G0–G12 objective. The earlier Worklog G1–G8 labels remain unchanged as
+  historical implementation phases; they do not mean the stricter empirical
+  goals are complete. No meaningful real-corpus fit, validation selection or
+  calibration, final refit, or sealed-test open has occurred.
+- Fixed the reproducibility boundary at Windows x86-64 CPython 3.12.13. Added a
+  fully transitive hash-locked binary dependency set, exact lock metadata,
+  pinned build/dev/model tooling, LF/CRLF attributes, project-local bootstrap and
+  verification commands, and a Windows short-path runbook. Dependency-lock
+  SHA-256 is
+  `c1c1cec6418c0a2abc0aeb34c0f394b857982cdd447c438cb42958dbc4913838`.
+- Verified a disposable clean environment through a temporary `T:` mapping. It
+  installed only the locked wheels, built the editable package without
+  dependency resolution or build isolation, passed `pip check`, checked both
+  clean adjacent forks and their LICENSE hashes, passed Ruff and **162 tests**,
+  and emitted the exact runtime inventory. The mapping was removed. Repository-
+  local Git now uses `core.longpaths=true`; no system-wide setting changed.
+- Pinned adjacent KoBigBird source at
+  `0d46da938def21fb8120b9a39a1aa52685353c5c` and PatchTST at
+  `204c21efe0b39603ad6e2ca640ef5896646ab1a9`. Both LICENSE hashes are
+  `1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6`.
+  The current KoBigBird adapter still executes the pinned Transformers model-
+  repository implementation, not the adjacent source tree. Revision
+  `8a37e13f8166f9c9ffbd32c4040ef0d919406b66` remains local-only because exact
+  tokenizer/weight file hashes and weight rights are unresolved.
+- Expanded the main code lock from the old model-only subset to every package
+  Python file plus declared dependency/runtime configuration inputs. The
+  checked-in 78-input file manifest is
+  `configs/executable-code-lock.json`, tree SHA-256
+  `48ddf287dfaadb8c008f612d6a81c44abb6caf216e671a7fe387c6a6b092f97c`;
+  the verifier and regression suite fail on drift.
+- Corrected baseline integrity defects found during audit: seed and deterministic
+  mode now precede model construction; PatchTST rejects dirty forks and preserves
+  missingness masks through mask-aware normalization; checkpoint manifests parse
+  safetensors and bind their tensor manifest; metric/calibration contracts reject
+  duplicate or mixed-partition support; forecast/report contracts reject invalid
+  non-finite distributions and require explicit test-seal evidence. Equal-support
+  digests, strict persisted dataset gates, full replay lifecycle, and end-to-end
+  trace remain explicitly assigned to later strict goals.
+- Scanned 142 candidate tracked/untracked files without printing values or raw
+  rows. Three non-placeholder local `.env` values had zero exact matches;
+  high-confidence private-key/cloud/token patterns had zero paths; no candidate
+  file was at least 1 MiB, used a raw/bronze/silver/sealed/weight/checkpoint path,
+  or had a weight/archive/provider-binary extension. Ignore guards for `.env`,
+  data zones, test scratch, safetensors, and checkpoints all passed.
+- Updated the model card, architecture, overview, current state, and
+  reproducibility guide to describe this as a pre-execution prototype baseline.
+  Added DEC-018. Existing ignored raw/provider artifacts were preserved; no
+  credentialed or public provider request, weight download, empirical training,
+  external message, deletion of unrelated content, push, or publication occurred.
+- The local commit containing this entry is the unpushed G0 prototype baseline;
+  its pre-G0 parent is
+  `780d208eb0e674aa5cf1bc3e285ef1ea116cc430`. Exact next work is G1:
+  implement canonical immutable `ExecutionPlanV1`, strict persisted-dataset
+  gates, and sealed-label isolation before choosing dates or making source calls.

@@ -3,7 +3,8 @@
 ## One-sentence goal
 
 Build a reproducible, point-in-time research system that turns complete DART
-disclosure bundles and pre-disclosure KRX market paths into learned latent
+disclosure bundles and pre-disclosure Financial Services Commission daily-price
+paths into learned latent
 representations, then evaluates whether their forecasts could have been traded
 without time leakage.
 
@@ -17,7 +18,7 @@ versioned research object with explicit provenance:
 issuer identity + receipt date + immutable original ZIP
   -> ordered member inventory
   -> paragraphs, headings, lists, native table cells, and DOM locations
-  -> learned document latent slots
+  -> input-conditioned, learned-gated document latent slots
   + issuer market path visible before the receipt date
   -> probabilistic post-execution market-path forecast
   -> evidence pointer, calibrated confidence, and constrained replay result
@@ -40,16 +41,20 @@ The MVP is complete only when all of these are reproducible from a clean local
 environment:
 
 1. **Source layer** — collect OpenDART corporation codes, filing index rows,
-   and original document ZIPs; collect KOSPI and KOSDAQ daily KRX snapshots and
-   instrument snapshots through approved APIs; retain immutable raw artifacts
-   and manifests.
+   and original document ZIPs; collect complete paginated KOSPI and KOSDAQ
+   daily rows through the Financial Services Commission Stock Price Information
+   API; derive same-date instrument observations from those rows; retain
+   immutable raw artifacts and manifests.
 2. **Point-in-time dataset** — build eligible issuer × receipt-date examples
    using only a market context ending before the receipt date, an explicitly
-   resolved instrument, and future labels beginning at the next observed XKRX
-   session open.
+   resolved instrument, and future labels beginning at the next observed
+   Korean-equity session open.
 3. **Learned baseline** — train one document encoder with structural inputs,
-   latent-slot aggregation, a causal market encoder, and a probabilistic
-   multi-horizon path head. No manually engineered event category, sentiment
+   input-conditioned learned-gated latent-slot aggregation, a causal market
+   encoder, and a probabilistic multi-horizon path head. Active slot count and
+   semantic meaning are learned per document; a finite maximum capacity is only
+   a compute bound selected through chronological validation, never from
+   final-test performance. No manually engineered event category, sentiment
    feature, or financial-ratio feature may enter the model input.
 4. **Evaluation** — run an expanding walk-forward experiment with purge rules,
    calibration/ranking diagnostics, and a next-session execution replay with
@@ -77,8 +82,8 @@ For a disclosure receipt date `D`:
 | Element | MVP rule |
 |---|---|
 | Document input | immutable DART source version indexed on `D` |
-| Market context | latest observed XKRX session strictly before `D` |
-| First eligible execution | first observed XKRX session strictly after `D`, at open |
+| Market context | latest observed session before `D` whose declared FSC availability is before the execution cutoff |
+| First eligible execution | first observed Korean-equity session strictly after `D`, at open |
 | Labels | raw bars from execution through each horizon; gross return is horizon close / execution open − 1 |
 | Corrections | separate receipt/version objects; never overwrite history |
 
@@ -92,22 +97,27 @@ execution replay, not to the source label.
 ## Intended architecture
 
 ```text
-DART ZIP -> structure-preserving document encoder -> latent slots --+
-                                                               +-----+-> probabilistic path decoder
-pre-D causal KRX path -> causal market encoder --------------+
-                                                               +-> evidence pointers / calibration / replay
+DART ZIP -> structure-preserving document encoder -> input-conditioned
+           dynamically gated latent slots ------------------------------+
+                                                                  +-----+-> probabilistic path decoder
+pre-D causal FSC price path -> causal market encoder ------------+
+                                                                  +-> evidence pointers / calibration / replay
 ```
 
 KoBigBird is an adjacent source candidate for a Korean long-document encoder;
 PatchTST is an adjacent source candidate for the causal market-path encoder.
 They retain independent histories. This project owns the adapters, data
-contract, fusion layer, evaluation, and provenance tests.
+contract, learned-gated slot aggregation, fusion layer, decoder, evaluation,
+and provenance tests.
 
 ## Measures of success
 
 - Every retained training observation passes availability and identifier checks.
 - Dataset construction is deterministic from recorded raw hashes and versions.
 - Leakage tests reject same-day or future market context.
+- Each model experiment records its validation-selected capacity and each
+  forecast's gate profile / active-slot summary; neither has a human-assigned
+  economic meaning.
 - The learned baseline beats declared naive comparators only if the walk-forward
   result survives calibration, turnover/cost, and ablation checks. A negative
   result is still a valid completed research result when documented honestly.

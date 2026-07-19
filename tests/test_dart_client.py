@@ -8,7 +8,7 @@ from datetime import date
 
 import pytest
 
-from open_source_intelligene.ingestion.dart import DartClient
+from open_source_intelligene.ingestion.dart import DartClient, dart_query_fingerprint
 from open_source_intelligene.ingestion.errors import DocumentUnavailable
 from open_source_intelligene.ingestion.http import HttpResponse
 
@@ -54,6 +54,8 @@ def test_corp_code_snapshot_preserves_blank_stock_codes_and_hides_key() -> None:
     assert snapshot.records[0].modify_date == date(2024, 1, 2)
     assert "not-in-source-url" not in snapshot.source_url
     assert transport.calls[0]["params"] == {"crtfc_key": "not-in-source-url"}
+    assert snapshot.query_parameters == {}
+    assert snapshot.query_fingerprint == dart_query_fingerprint({})
 
 
 def test_disclosure_pages_keep_corrections_and_paginate() -> None:
@@ -78,7 +80,11 @@ def test_disclosure_pages_keep_corrections_and_paginate() -> None:
     transport = CallbackTransport(response)
     pages = list(
         DartClient("key", transport=transport).iter_disclosure_pages(
-            start_date=date(2024, 1, 1), end_date=date(2024, 1, 2), corporate_class="Y"
+            start_date=date(2024, 1, 1),
+            end_date=date(2024, 1, 2),
+            corporate_class="Y",
+            corp_code="00126380",
+            disclosure_type="A",
         )
     )
 
@@ -88,6 +94,57 @@ def test_disclosure_pages_keep_corrections_and_paginate() -> None:
     assert transport.calls[-1]["params"]["page_no"] == 2
     assert "crtfc_key" not in pages[0].query_parameters
     assert pages[0].query_parameters["bgn_de"] == "20240101"
+    assert pages[0].query_parameters == {
+        "bgn_de": "20240101",
+        "corp_cls": "Y",
+        "corp_code": "00126380",
+        "end_de": "20240102",
+        "last_reprt_at": "N",
+        "page_count": "100",
+        "page_no": "1",
+        "pblntf_ty": "A",
+        "sort": "date",
+        "sort_mth": "asc",
+    }
+    assert pages[0].query_fingerprint == dart_query_fingerprint(
+        pages[0].query_parameters
+    )
+    assert pages[0].query_fingerprint != pages[1].query_fingerprint
+
+
+def test_disclosure_no_data_response_remains_an_exact_empty_page() -> None:
+    raw = json.dumps({"status": "013", "message": "no data"}).encode()
+    transport = CallbackTransport(
+        lambda url, _params, _headers: HttpResponse(url, 200, {}, raw)
+    )
+
+    pages = list(
+        DartClient("key", transport=transport).iter_disclosure_pages(
+            start_date=date(2024, 1, 1),
+            end_date=date(2024, 1, 1),
+            corporate_class="K",
+        )
+    )
+
+    assert len(pages) == 1
+    assert pages[0].records == ()
+    assert pages[0].raw_response == raw
+    assert pages[0].page_number == pages[0].total_pages == 1
+
+
+def test_document_archive_retains_only_credential_free_query_provenance() -> None:
+    archive = _zip_bytes({"main.xml": b"<html/>"})
+    transport = CallbackTransport(
+        lambda url, params, headers: HttpResponse(url, 200, {}, archive)
+    )
+
+    document = DartClient("secret", transport=transport).fetch_document_archive(
+        "20240102000001"
+    )
+
+    assert document.query_parameters == {"rcept_no": "20240102000001"}
+    assert document.query_fingerprint == dart_query_fingerprint(document.query_parameters)
+    assert "secret" not in json.dumps(document.query_parameters)
 
 
 def test_document_unavailable_is_typed_and_key_is_not_exposed() -> None:

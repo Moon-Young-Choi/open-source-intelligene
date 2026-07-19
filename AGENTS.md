@@ -27,7 +27,8 @@ and update the state document after resolving the discrepancy from code/tests.
 - It is safe to record only credential **status** such as “configured” or
   “pending”, never a value or a partial value.
 - Keep API responses in the Git-ignored data zones. Do not publish or
-  redistribute KRX data without checking the applicable terms.
+  redistribute Financial Services Commission price data without checking the
+  applicable source terms and the project's data-governance decision.
 - Preserve immutable source artifacts and their hashes. Do not overwrite raw
   artifacts to make a test pass.
 
@@ -35,14 +36,16 @@ and update the state document after resolving the discrepancy from code/tests.
 
 - The model may learn opaque latent variables; manual disclosure-event labels,
   sentiment buckets, and hand-engineered financial ratios are not model inputs.
-- The daily MVP uses the full original DART document bundle and market data
-  available strictly before the receipt date. The first tradable point is the
-  next observed XKRX session open.
+- The daily MVP uses the full original DART document bundle and Financial
+  Services Commission price data that pass the provider-availability cutoff.
+  The first tradable point is the next observed Korean-equity session open.
 - Provenance, issuer/instrument identity, availability time, and execution
   constraints are explicit contracts even when representations are black-box.
 - Do not add an LLM merely as a shortcut. The initial model family is a
-  trainable document encoder/decoder with latent slots plus a causal market
-  encoder.
+  trainable document encoder/decoder with input-conditioned, learned-gated
+  latent slots plus a causal market encoder. A maximum slot capacity is a
+  compute-bound selected by temporal validation; active slot counts and slot
+  meanings must not be hard-coded.
 
 ## How to leave a durable handoff
 

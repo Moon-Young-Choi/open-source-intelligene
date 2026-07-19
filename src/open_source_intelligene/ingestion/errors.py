@@ -1,8 +1,8 @@
 """Typed failures for external data ingestion.
 
-The exception messages intentionally exclude credentials.  OpenDART requires a
-query-string key, whereas KRX requires a request header; neither should reach a
-log, manifest, or traceback message produced by this package.
+The exception messages intentionally exclude credentials. OpenDART and the FSC
+Public Data Portal require query-string keys; neither should reach a log,
+manifest, or traceback message produced by this package.
 """
 
 from __future__ import annotations

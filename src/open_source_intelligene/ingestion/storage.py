@@ -124,6 +124,8 @@ class SnapshotStore:
             raise ValueError(f"Unsafe snapshot path components: {safe_parts!r}")
         if not suffix.startswith("."):
             raise ValueError("Artifact suffix must start with a period")
+        if fetched_at.tzinfo is None or fetched_at.utcoffset() is None:
+            raise ValueError("Artifact fetched_at must be timezone-aware")
 
         digest = hashlib.sha256(content).hexdigest()
         directory = self.data_root.joinpath(zone, provider, collection)
@@ -179,5 +181,28 @@ class SnapshotStore:
         """
 
         if path.exists():
+            try:
+                existing_manifest = json.loads(path.read_text(encoding="utf-8"))
+                candidate_manifest = json.loads(content.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as error:
+                raise ImmutableArtifactConflict(
+                    f"Immutable artifact manifest is not valid JSON: {path}"
+                ) from error
+            if not isinstance(existing_manifest, dict) or not isinstance(
+                candidate_manifest, dict
+            ):
+                raise ImmutableArtifactConflict(
+                    f"Immutable artifact manifest is not a JSON object: {path}"
+                )
+            existing_fetched_at = existing_manifest.pop("fetched_at", None)
+            candidate_fetched_at = candidate_manifest.pop("fetched_at", None)
+            if (
+                existing_fetched_at is None
+                or candidate_fetched_at is None
+                or existing_manifest != candidate_manifest
+            ):
+                raise ImmutableArtifactConflict(
+                    f"Immutable artifact manifest contract differs on disk: {path}"
+                )
             return
         SnapshotStore._write_immutable(path, content)

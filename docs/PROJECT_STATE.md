@@ -1,107 +1,137 @@
 # Current project state
 
-**Last updated:** 2026-07-18 17:04 KST<br>
-**Authority:** This is the mutable handoff snapshot. Read `WORKLOG.md` for the
-append-only history and `DECISIONS.md` for durable choices.
-
-For the full current implementation map, planned components, and phase-by-phase
-roadmap, read [PROJECT_OVERVIEW.md](PROJECT_OVERVIEW.md).
+**Last updated:** 2026-07-19 13:15 KST<br>
+**Authority:** mutable handoff snapshot. `PROJECT_CHARTER.md` governs the research,
+`IMPLEMENTATION_GOAL.md` defines the strict G0–G12 gates, `DECISIONS.md` records
+durable choices, and `WORKLOG.md` is the append-only history.
 
 ## Current phase
 
-**Phase 1 — source contract verification and deterministic example building.**
-OpenDART is verified end-to-end through source collection and document
-normalization. The document-bound daily labelled-example boundary is implemented
-with synthetic data. KRX client code is in place but awaiting the user’s
-approved KRX credential and first real response.
+**G1 — master preregistration.** G0 is frozen by the local prototype-baseline
+commit containing this snapshot. Do not push or publish it as a performance
+result. The historical G1–G8 labels in older records name narrower implementation
+phases and do not mean that the current strict G1–G8 research gates are complete.
 
-## Implemented and verified
+The repository is a verified **pre-execution contract prototype**. It has not run
+a meaningful real-corpus model fit, validation candidate selection, calibration,
+final pre-test refit, or sealed-test opening. It makes no performance or
+profitability claim.
 
-- OpenDART adapters retrieve corporation codes, disclosure-index pages, and
-  original document ZIPs with immutable SHA-256 manifests and Git-ignored raw
-  / bronze storage.
-- DART document ZIPs are normalized into parser-versioned member inventory and
-  structural blocks in `data/silver/`, preserving native table-cell structure,
-  DOM paths, archive/member hashes, and XBRL inventory status.
-- The daily point-in-time contract, KRX client shapes, market calendar, and
-  observation eligibility primitives are implemented and tested.
-- `DailyDatasetExampleBuilder` now binds the exact DART `DocumentBundleRef` to
-  pre-receipt market context and retains raw post-execution bars as 1/3/5-day
-  labels. It rejects a mismatched receipt, future/missing bars, missing entry
-  opens, and ambiguous same-day KRX instrument-master records.
-- The DART stock-code validator accepts the real six-character KRX code format
-  (including alphanumeric codes such as `0068Y0`), rather than assuming digits
-  only.
-- Latest code verification: Ruff passed and `pytest` passed **25 tests**.
+## G0 reproducible baseline
 
-## Real-source smoke evidence (non-secret)
+- Parent commit before the baseline:
+  `780d208eb0e674aa5cf1bc3e285ef1ea116cc430`.
+- Exact runtime: Windows 11 x86-64, CPython 3.12.13, pip 25.0.1,
+  setuptools 83.0.0, wheel 0.47.0, NumPy 2.2.6, PyTorch 2.7.0 CPU,
+  Transformers 4.57.1, safetensors 0.8.0, pytest 9.1.1, Ruff 0.15.22.
+- `requirements.lock` SHA-256:
+  `c1c1cec6418c0a2abc0aeb34c0f394b857982cdd447c438cb42958dbc4913838`.
+- `configs/executable-code-lock.json` binds 78 package/config/dependency inputs;
+  tree SHA-256:
+  `48ddf287dfaadb8c008f612d6a81c44abb6caf216e671a7fe387c6a6b092f97c`.
+- A disposable short-path environment installed only hash-locked binary
+  distributions, built the editable project without dependency resolution or
+  build isolation, passed `pip check`, verified both pinned forks, passed Ruff,
+  and passed all **162 tests**. The temporary drive mapping was removed.
+- Local Git has `core.longpaths=true`. The host still has Windows long paths
+  disabled, so `docs/REPRODUCIBILITY.md` remains the required short-path runbook.
+- KoBigBird adjacent source is clean at
+  `0d46da938def21fb8120b9a39a1aa52685353c5c`; PatchTST is clean at
+  `204c21efe0b39603ad6e2ca640ef5896646ab1a9`. Both audited LICENSE files hash to
+  `1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6`.
+- The pinned KoBigBird model-repository revision is
+  `8a37e13f8166f9c9ffbd32c4040ef0d919406b66`. Its exact tokenizer/weight file
+  hashes and weight-use/redistribution terms remain unresolved. No weight is
+  tracked or approved for redistribution.
+- Credential-value, ignored-zone, raw/provider-data, large-file, and binary
+  scans found no releasable secret/raw/weight artifact in the baseline candidate.
+  `.env`, raw/bronze/silver data, checkpoints, weights, and sealed artifacts stay
+  ignored.
 
-The current execution environment successfully completed these small OpenDART
-operations on 2026-07-18:
+## Preserved source and point-in-time prototype
 
-| Operation | Result |
-|---|---|
-| corporation-code archive | stored raw SHA prefix `d83d78e985b9de69e1a7` |
-| index: 2024-01-02, market `Y` | 132 disclosure rows across 2 pages |
-| normalized receipt `20240102800001` | 1 archive entry and 61 structural blocks; raw SHA prefix `2125a026ba15c97e0dbf` |
+- OpenDART corporation-code, index, original-document, normalization, immutable
+  raw/silver linkage, and structural block contracts are implemented.
+- FSC Stock Price Information is the only market-price provider. Pagination,
+  complete KOSPI/KOSDAQ day evidence, same-row identity, nominal-price basis,
+  availability timestamps, and strict pre-entry market context are implemented.
+- Exact `SourceLockV1`/`CorpusSourceLockV1`, strict artifact restoration, and a
+  credential-free deterministic dataset writer are implemented and synthetic
+  regression tested.
+- A one-observation real pilot proves mechanical source, availability, identity,
+  correction-lineage, input/label separation, and byte-identical rebuild
+  behavior only. It is ineligible for training, calibration, metrics, or claims.
+- Result-independent `CorpusPlanV1`, request-before-dispatch budgeting, resumable
+  collection, and exact failure accounting exist, but no concrete strict-G1
+  execution plan or full research corpus has been frozen.
+- Official DART viewer `select#family` receipt links are the only accepted
+  correction-family source. One pilot lineage is locked; no complete real-corpus
+  registry exists.
 
-Exact artifact paths and full hashes are in `WORKLOG.md`. These data files are
-local and ignored by Git; do not expect them to transfer with a clone.
+## Preserved model and evaluation prototype
 
-## Credentials
+- Lossless KoBigBird chunk planning, a PatchTST pre-head adapter, mask-aware raw
+  channel normalization, input-conditioned gated slots, cross-modal fusion, and
+  a correlated Gaussian 1/3/5-session decoder are synthetic-tested.
+- Deterministic fold training constructs the model after seeding. Checkpoint
+  manifests parse safetensors and bind the tensor manifest rather than accepting
+  arbitrary bytes.
+- Expanding chronological folds, purge/embargo, correction-family isolation,
+  validation-only selection/calibration, marginal probabilistic metrics,
+  ablation contracts, a simple constrained replay, evidence cards, and
+  claim-scoped report writers exist as primitives.
+- These primitives are not a production run. The strict dataset reader/gates,
+  exact support digests, real weight runtime, orchestration/final refit, sealed
+  label capability and open ledger, joint/path metrics, complete replay
+  cash/holding lifecycle, end-to-end trace CLI, and public-safe result interface
+  remain incomplete.
 
-- **DART:** was available to the last verified local execution. Never inspect
-  or write its value into a log. The intended per-machine location is the
-  ignored `.env` file (`DART_API_KEY=...`). If a new account/environment cannot
-  access a local credential, ask the user to enter it again.
-- **KRX:** pending. The user will supply the approved `KRX_AUTH_KEY` later.
-  Do not run a large KRX backfill before a one-day KOSPI/KOSDAQ smoke test
-  succeeds and the response schema is checked.
+## Strict goal status
+
+| Goal | Status | Required next evidence |
+|---|---|---|
+| G0 baseline | complete | preserve the local baseline commit and exact locks |
+| G1 master preregistration | active | immutable `ExecutionPlanV1` plus plan-ID enforcement |
+| G2 real corpus | partial | one frozen result-blind plan, bounded collection, zero-request resume |
+| G3 persisted dataset/gates | partial | strict reader, split/support/leakage gates, full data card |
+| G4 correction lineage | partial | complete registry and registry-ID propagation |
+| G5 production runtime | partial | real file-hashed tokenizer/weights and persisted-batch round trip |
+| G6 orchestration | missing | resumable inner folds, selection/calibration, final pre-test refit |
+| G7 sealed test | missing | separate sealed labels/capability and one-time open ledger |
+| G8–G10 evaluation/replay/trace | partial | preregistered real execution and exact evidence chain |
+| G11 delivery | missing | safe static report/local demo with limitations |
+| G12 final audit | missing | clean restore/resume/trace/leakage/rights/security proof |
 
 ## Exact next implementation action
 
-1. After the user enters `KRX_AUTH_KEY` locally, run one KOSPI and one KOSDAQ
-   `krx-daily` request plus matching `krx-instruments` requests for a single
-   date. Inspect only metadata/schema and persist their hashes.
-2. Add a source-schema fixture from the verified response (redacted/minimal) and
-   strengthen client validation before any multi-date collection.
-3. Add a provenance-preserving bronze/silver artifact reader and a separate
-   dataset-build command that feeds the already-tested `DailyDatasetExampleBuilder`.
-4. Run a small complete pilot window and add point-in-time rejection tests for
-   real schema edge cases, corrections, halts, and unresolved instruments.
+1. Define canonical `ExecutionPlanV1` as the root hash of corpus, dataset/split,
+   correction-lineage, runtime/weight, candidate/training, validation selection,
+   calibration, final-refit, sealed-test, evaluation, replay/stress, trace,
+   publication, and terminal policies.
+2. Add immutable persistence/restoration and require its plan ID at every
+   collection, dataset, lineage, training, evaluation, replay, trace, and report
+   boundary. A mismatched or absent plan ID must fail closed.
+3. Implement the strict persisted dataset reader/gates and physically/capability-
+   separated sealed labels before choosing concrete dates or making provider
+   calls.
+4. Only then freeze one feasible real corpus/candidate/compute/replay policy.
+   Never change it after observing source coverage, validation, or test results.
 
-## Not implemented yet
+Do not make new DART/FSC requests, download model weights, train empirically, or
+open test labels before the relevant G1 contracts are immutable and verified.
 
-- A real KRX data collection and schema validation.
-- A persisted-artifact reader and dataset command that joins filing, document,
-  instrument, calendar, OHLCV, and labels.
-- KoBigBird/PatchTST adapters, latent-slot fusion, decoder training, and model
-  checkpoints.
-- Walk-forward evaluation, constrained replay, reports, and a portfolio demo.
+## Credentials and local artifacts
 
-## Repository and local-environment status
-
-- The implementation baseline is committed as `e1b6577` on `main` and pushed to
-  the public `origin` remote `Moon-Young-Choi/open-source-intelligene`.
-  `main` tracks `origin/main`. Source code and documentation can now be cloned
-  on another machine; ignored local credentials and provider data do not travel
-  with the repository.
-- Adjacent editable forks are `../forks/KoBigBird` and `../forks/PatchTST`;
-  their remote details are in the workspace parent’s `repositories.json`.
-- The requested parent-folder rename is **not complete**. The desired target
-  folder already exists but is empty and Windows reports it and the current
-  folder as in use; a second verified attempt after active helper work finished
-  had the same result. No project content was moved or deleted. Do not force a
-  copy/delete migration while Codex, an editor, or a terminal holds either path.
-  Once the move succeeds, recreate path-bound Windows virtual environments and
-  add new Git safe-directory entries before running commands.
-- `data/raw/`, `data/bronze/`, and `data/silver/` are intentionally ignored so
-  real source rows and provenance manifests cannot be accidentally committed.
-- Never delete raw source data or a virtual environment without checking the
-  precise target and receiving appropriate authorization.
+- DART and FSC credentials may exist only in ignored local `.env`; never print,
+  copy, hash into public files, or commit their values.
+- Existing provider artifacts under ignored `data/` are preserved. Do not delete
+  raw source data or unrelated workspace content.
+- Adjacent forks remain independent repositories; do not vendor or modify them
+  for a main-repository task without separate scope.
 
 ## Handoff checklist
 
-Read [../AGENTS.md](../AGENTS.md) (from the repository root), check git status,
-then follow the numbered next action above. Update this state file and append
-to the work log before handing off again.
+Work only in this repository. Read the local `AGENTS.md`, charter, this state,
+decisions, and Worklog before changing code. After every material change, update
+this mutable state and append a credential-free Worklog entry. Run the exact
+project verifier before each local commit; never push without fresh authority.

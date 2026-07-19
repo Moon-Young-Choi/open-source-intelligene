@@ -1,0 +1,16 @@
+{
+  "generator": "pip-tools",
+  "generator_version": "7.6.0",
+  "lock_sha256": "c1c1cec6418c0a2abc0aeb34c0f394b857982cdd447c438cb42958dbc4913838",
+  "platform": "win_amd64",
+  "pyproject_sha256": "189e694bd2f792f05b9162a6f6cf8bf6bfd24b1438610f50c46302bed63e456a",
+  "python_implementation": "CPython",
+  "python_version": "3.12.13",
+  "requested_extras": [
+    "bootstrap",
+    "dev",
+    "lock",
+    "model"
+  ],
+  "schema_version": 1
+}

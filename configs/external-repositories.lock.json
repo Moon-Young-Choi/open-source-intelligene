@@ -1,0 +1,21 @@
+{
+  "repositories": [
+    {
+      "component": "KoBigBird adjacent source audit",
+      "license_id": "Apache-2.0",
+      "license_sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+      "remote": "https://github.com/monologg/KoBigBird.git",
+      "revision": "0d46da938def21fb8120b9a39a1aa52685353c5c",
+      "runtime_imported": false
+    },
+    {
+      "component": "PatchTST market backbone",
+      "license_id": "Apache-2.0",
+      "license_sha256": "1eb85fc97224598dad1852b5d6483bbcf0aa8608790dcc657a5a2a761ae9c8c6",
+      "remote": "https://github.com/yuqinie98/PatchTST.git",
+      "revision": "204c21efe0b39603ad6e2ca640ef5896646ab1a9",
+      "runtime_imported": true
+    }
+  ],
+  "schema_version": 1
+}

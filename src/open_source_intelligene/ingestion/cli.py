@@ -1,4 +1,4 @@
-"""Small explicit commands for the first DART × KRX ingestion slice."""
+"""Small explicit commands for the first DART × FSC ingestion slice."""
 
 from __future__ import annotations
 
@@ -12,9 +12,18 @@ from typing import Callable
 from ..document import DartDocumentNormalizer
 from .config import configured_data_root, load_dotenv, required_environment_value
 from .dart import DartClient
-from .krx import DEFAULT_KRX_API_BASE_URL, KrxClient, KrxMarket
+from .fsc_stock_price import (
+    DEFAULT_FSC_STOCK_PRICE_API_BASE_URL,
+    FscMarket,
+    FscStockPriceClient,
+)
 from .models import parse_basic_date
-from .pipeline import IngestionPipeline, PersistedNormalizedDocument, PersistedSnapshot
+from .pipeline import (
+    IngestionPipeline,
+    PersistedFscStockPriceSnapshot,
+    PersistedNormalizedDocument,
+    PersistedSnapshot,
+)
 from .storage import SnapshotStore
 
 
@@ -50,6 +59,24 @@ def _print_normalized_document_result(result: PersistedNormalizedDocument) -> No
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
+def _print_fsc_stock_price_result(result: PersistedFscStockPriceSnapshot) -> None:
+    payload = {
+        "raw_pages": [
+            {"path": str(artifact.path), "sha256": artifact.sha256}
+            for artifact in result.raw_pages
+        ],
+        "market_bars": {
+            "path": str(result.market_bars.path),
+            "sha256": result.market_bars.sha256,
+        },
+        "instrument_observations": {
+            "path": str(result.instrument_observations.path),
+            "sha256": result.instrument_observations.sha256,
+        },
+    }
+    print(json.dumps(payload, ensure_ascii=False, indent=2))
+
+
 def _pipeline(args: argparse.Namespace) -> IngestionPipeline:
     data_root = Path(args.data_root).expanduser() if args.data_root else configured_data_root()
     return IngestionPipeline(SnapshotStore(data_root))
@@ -59,10 +86,13 @@ def _dart_client() -> DartClient:
     return DartClient(required_environment_value("DART_API_KEY"))
 
 
-def _krx_client() -> KrxClient:
-    return KrxClient(
-        required_environment_value("KRX_AUTH_KEY"),
-        base_url=os.getenv("OPEN_SOURCE_INTELLIGENE_KRX_API_BASE_URL", DEFAULT_KRX_API_BASE_URL),
+def _fsc_stock_price_client() -> FscStockPriceClient:
+    return FscStockPriceClient(
+        required_environment_value("FSC_STOCK_PRICE_SERVICE_KEY"),
+        base_url=os.getenv(
+            "OPEN_SOURCE_INTELLIGENE_FSC_STOCK_PRICE_API_BASE_URL",
+            DEFAULT_FSC_STOCK_PRICE_API_BASE_URL,
+        ),
     )
 
 
@@ -83,8 +113,7 @@ def _dart_index(args: argparse.Namespace) -> None:
         corp_code=args.corp_code,
         disclosure_type=args.disclosure_type,
     ):
-        identity = f"{args.start:%Y%m%d}-{args.end:%Y%m%d}-page-{page.page_number:04d}"
-        _print_result(pipeline.persist_disclosure_page(page, identity=identity))
+        _print_result(pipeline.persist_disclosure_page(page))
         page_count += 1
         record_count += len(page.records)
     print(json.dumps({"pages": page_count, "records": record_count}, ensure_ascii=False))
@@ -103,18 +132,18 @@ def _dart_document(args: argparse.Namespace) -> None:
     _print_result(pipeline.persist_document(document))
 
 
-def _krx_daily(args: argparse.Namespace) -> None:
-    snapshot = _krx_client().fetch_daily_snapshot(KrxMarket(args.market), args.date)
-    _print_result(_pipeline(args).persist_krx_daily(snapshot))
-
-
-def _krx_instruments(args: argparse.Namespace) -> None:
-    snapshot = _krx_client().fetch_instrument_snapshot(KrxMarket(args.market), args.date)
-    _print_result(_pipeline(args).persist_krx_instruments(snapshot))
+def _fsc_stock_prices(args: argparse.Namespace) -> None:
+    snapshot = _fsc_stock_price_client().fetch_daily_snapshot(
+        FscMarket(args.market),
+        args.date,
+        num_rows=args.num_rows,
+    )
+    result = _pipeline(args).persist_fsc_stock_prices(snapshot)
+    _print_fsc_stock_price_result(result)
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Official DART and KRX ingestion commands")
+    parser = argparse.ArgumentParser(description="Official DART and FSC ingestion commands")
     parser.add_argument("--env-file", type=Path, help="Optional local .env path")
     parser.add_argument("--data-root", help="Git-ignored output directory; defaults to ./data")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -139,15 +168,19 @@ def build_parser() -> argparse.ArgumentParser:
     )
     document.set_defaults(handler=_dart_document)
 
-    daily = commands.add_parser("krx-daily", help="Fetch one whole-market KRX daily snapshot")
-    daily.add_argument("--date", required=True, type=_parse_date)
-    daily.add_argument("--market", required=True, choices=[market.value for market in KrxMarket])
-    daily.set_defaults(handler=_krx_daily)
-
-    instruments = commands.add_parser("krx-instruments", help="Fetch one KRX instrument-master snapshot")
-    instruments.add_argument("--date", required=True, type=_parse_date)
-    instruments.add_argument("--market", required=True, choices=[market.value for market in KrxMarket])
-    instruments.set_defaults(handler=_krx_instruments)
+    prices = commands.add_parser(
+        "fsc-stock-prices",
+        help="Fetch one complete paginated FSC daily market snapshot",
+    )
+    prices.add_argument("--date", required=True, type=_parse_date)
+    prices.add_argument("--market", required=True, choices=[market.value for market in FscMarket])
+    prices.add_argument(
+        "--num-rows",
+        type=int,
+        default=1_000,
+        help="Provider page size; all advertised pages are still fetched",
+    )
+    prices.set_defaults(handler=_fsc_stock_prices)
     return parser
 
 

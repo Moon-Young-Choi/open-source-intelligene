@@ -14,10 +14,15 @@ data/bronze/
 data/silver/
 data/interim/
 data/processed/
-artifacts/
+data/pilot/
+data/test-tmp/
+data/test-temp/
+/artifacts/
 checkpoints/
 mlruns/
 *.duckdb
 *.parquet
 *.pt
 *.pth
+*.safetensors
+*.ckpt
