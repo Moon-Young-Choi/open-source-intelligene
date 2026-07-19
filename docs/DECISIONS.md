@@ -473,3 +473,41 @@ unrelated trainable-head code. The narrower receipt retains exact provenance and
 tamper detection while permitting the intended workflow: revise or enlarge the
 CPU decoder, refresh the global executable lock, and retrain against the same
 immutable encoder outputs without rerunning KoBigBird or IBM PatchTST.
+
+## DEC-024 — Isolate the batch-four Intel XPU cache experiment
+
+**Status:** accepted, implementation ready but device execution blocked,
+2026-07-19 22:30 KST<br>
+**Decision:** Preserve the completed CPU embedding cache and the terminal IRVS
+training/TEST result as the official interview evidence. Add a separate,
+label-free Intel Arc execution lane under `artifacts/interview-xpu-a6d200/`.
+It must use PyTorch `2.7.0+xpu`, device `xpu:0`, float32, seed 1729,
+deterministic algorithms, and KoBigBird chunk batch size four. It may not write
+inside the CPU cache or reuse the CPU cache ID for XPU outputs.
+
+Use exactly one controller thread and one device-owning XPU worker thread.
+Permit one in-flight observation task and no multi-observation concurrency.
+Within a document task, group at most four 4,096-token chunks for each
+KoBigBird forward. Disable tokenizer parallelism and pin PyTorch intra-op and
+inter-op host threads to one. Synchronize after every device task so recorded
+timings include actual completion rather than asynchronous dispatch.
+
+Before and after XPU execution, strictly restore the existing CPU cache and
+require its manifest SHA-256 to remain
+`4c2062f2d630a838550826e8f9b90acd6774864d4ee5809ed37b5adb853de261`.
+After a new XPU cache is published, re-encode one TRAIN, one VALIDATION, and one
+TEST input and require bitwise equality with that XPU cache. Never open target
+values, predictions, or metrics in this accelerator experiment.
+
+The driver readiness gate requires Intel Windows graphics driver
+`32.0.101.6739` or newer. The observed driver `31.0.101.5007` fails this gate,
+so environment installation and encoder execution stop before a new cache is
+created. Updating a system driver and rebooting require separate user action.
+
+**Why:** Batch four reduces fixed-support KoBigBird forward calls from 217 to
+70 while retaining all 217 lossless chunks. A single worker avoids replicating
+the 458MB model or accumulating multiple long-document activation sets in the
+laptop's 16GB shared memory. A new cache boundary prevents backend-dependent
+floating-point differences from corrupting or silently replacing the proven
+CPU artifact. Driver gating avoids treating a CPU fallback as Intel GPU
+acceleration.

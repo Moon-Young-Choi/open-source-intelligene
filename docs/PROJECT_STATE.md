@@ -1,6 +1,6 @@
 # Current project state
 
-**Last updated:** 2026-07-19 20:50 KST<br>
+**Last updated:** 2026-07-19 23:54 KST<br>
 **Authority:** mutable handoff snapshot. `PROJECT_CHARTER.md` governs the research,
 `IMPLEMENTATION_GOAL.md` defines the strict G0–G12 gates, `DECISIONS.md` records
 durable choices, and `WORKLOG.md` is the append-only history.
@@ -20,6 +20,34 @@ the narrow IRVS has now run one fixed real-corpus CPU head fit and validation
 checkpoint selection and one terminal TEST evaluation. The fixed TEST is now
 permanently locked. The bounded result does not support a market-wide
 performance or profitability claim.
+
+DEC-024 adds a post-IRVS, label-free Intel Arc XPU experiment without changing
+the official CPU cache, trained head, or terminal TEST result. The implementation
+fixes KoBigBird chunk batch size four, float32, seed 1729, deterministic
+algorithms, one controller thread, one device worker, and one in-flight
+observation. The 217 fixed chunks require 70 KoBigBird forwards instead of 217;
+36 document and 36 market tasks plus one transfer task are followed by three
+partition-stratified document/market re-encoding audits. XPU artifacts are
+confined to `artifacts/interview-xpu-a6d200/`, and the original CPU cache
+manifest is verified before and after every run.
+
+The XPU implementation and isolated runtime are ready, but cache execution has
+not started. The user updated the LG gram Intel Arc driver from
+`31.0.101.5007` to `32.0.101.8132`, above the pinned PyTorch 2.7 XPU minimum
+`32.0.101.6739`, and rebooted. The separate short-path runtime under
+`%LOCALAPPDATA%/IRVS/xpu-a6d200/py312` passes `pip check` and the readiness
+doctor with `torch 2.7.0+xpu`, one `Intel(R) Arc(TM) Graphics` device, and
+`torch.xpu.is_available() == true`. The next action is
+`scripts/run_interview_xpu_cache.ps1` while connected to external power. No XPU
+cache, TEST target access, training, metric, or official-result change has
+occurred.
+
+A separate label-free speed probe selected exactly one 10-chunk observation and
+used batch four, hence three KoBigBird forwards. Model transfer took 0.420488 s;
+the cold/warm document passes took 23.616611/13.818160 s and the cold/warm IBM
+PatchTST passes took 1.719898/0.023781 s. Cold and warm states and masks were
+bitwise identical. This benchmark wrote only an ignored receipt, not an XPU
+cache, and did not access a target.
 
 The checked-in IRVS plan ID is
 `a6d2007505dfab90146c4fb3ac8b1a1e4e0130570658a56fd33bc315dd366a33`.
@@ -224,10 +252,10 @@ the same or different command cannot reopen TEST at that lock path.
 Do not change corpus dates, sampling, split, `K_max`, optimizer, decoder,
 baselines, or metrics after any IRVS validation/test result is observed.
 
-The implementation boundary contains 102 executable inputs at tree
-SHA-256 `2c43518275a14d0139c838f69272e271b76e032fca0a413cf3f057d61d2be907`.
+The current implementation boundary contains 104 executable inputs at tree
+SHA-256 `7bd64a3f971eaa028d7ed1b22f5a58233c93e7e712045f9bb79f13fbb3afb972`.
 The exact verifier passes dependency and adjacent-fork integrity, Ruff, Git
-diff checks, the locked Windows CPython 3.12.13 CPU inventory, and all 232
+diff checks, the locked Windows CPython 3.12.13 CPU inventory, and all 239
 tests. The bounded IRVS corpus run completed with 20 selected issuers, 38 of 38
 documents, 93 FSC weekdays, 174 external requests, 13,901,849 raw bytes, and no
 document failure. The strict dataset build contains all 38 selected examples at

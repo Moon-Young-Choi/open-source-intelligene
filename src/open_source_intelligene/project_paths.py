@@ -56,6 +56,17 @@ def require_cache_compatibility_path(path: Path) -> Path:
     return target
 
 
+def require_xpu_experiment_config_path(path: Path) -> Path:
+    target = _require_within(
+        path,
+        repository_root() / "configs",
+        label="XPU experiment config path",
+    )
+    if target.name != "interview-xpu-embedding.json":
+        raise ProjectPathError("XPU commands require the checked-in experiment config")
+    return target
+
+
 def require_data_root(path: Path) -> Path:
     target = path.expanduser().resolve()
     expected = (repository_root() / "data").resolve()
@@ -80,6 +91,14 @@ def require_artifact_path(path: Path, *, label: str = "Artifact path") -> Path:
     return _require_within(
         path,
         repository_root() / "artifacts",
+        label=label,
+    )
+
+
+def require_xpu_artifact_path(path: Path, *, label: str = "XPU artifact path") -> Path:
+    return _require_within(
+        path,
+        repository_root() / "artifacts" / "interview-xpu-a6d200",
         label=label,
     )
 

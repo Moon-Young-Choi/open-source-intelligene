@@ -1030,3 +1030,86 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   frozen cache and training manifest. The exact final verifier passed dependency
   integrity, adjacent-fork/license hashes, executable-code lock, Ruff, Git diff
   integrity, CPU inventory, and all **232 tests**.
+
+## 2026-07-19 22:30 KST - Separate Intel Arc batch-four path implemented
+
+- Added DEC-024 and canonical XPU experiment config
+  `6c6b9ef2a14ef01a929159e7cbe5892fcf599e2f90add327f34bc65f5948ab6d`.
+  It binds the parent plan/amendment and official CPU cache while fixing
+  `xpu:0`, float32, seed 1729, deterministic algorithms, KoBigBird chunk batch
+  four, one controller, one XPU worker, one in-flight task, and no target
+  access.
+- Added isolated `xpu-doctor` and `xpu-cache` commands. The latter creates only
+  under `artifacts/interview-xpu-a6d200/`, verifies the CPU cache and manifest
+  before and after execution, moves one frozen copy of each encoder to the
+  device-owning worker, synchronizes every task, writes per-observation
+  progress, and emits an immutable device/thread/task/timing receipt.
+- Added a post-publication bitwise audit that re-encodes one label-free input
+  from each of TRAIN, VALIDATION, and TEST against the new XPU cache. CPU and
+  XPU cache IDs remain distinct; no backend-dependent tensor can overwrite the
+  official CPU cache.
+- Audited the fixed label-free support without model forward or target access.
+  Its 36 observations contain 217 chunks with per-observation counts 1..26.
+  Batch four requires exactly 70 KoBigBird forward calls, 147 fewer than batch
+  one. A first full cache would submit 36 document, 36 market, and one transfer
+  task, followed by six partition-stratified determinism tasks; at most one
+  top-level task is in flight.
+- Added isolated environment and run scripts plus
+  `docs/INTEL_XPU_ENCODING_KO.md`. Focused Ruff and 12 tests pass for config
+  canonicality, path isolation, task serialization, thread separation,
+  readiness failure, and receipt rules.
+- Read the installed Intel Arc device through the Windows PnP inventory. Main
+  driver `31.0.101.5007` is below the official PyTorch 2.7 XPU minimum
+  `32.0.101.6739`; the current environment is `torch 2.7.0+cpu`, XPU count zero.
+  Readiness therefore failed closed before XPU environment installation,
+  model transfer, encoding, or cache creation. The official CPU manifest still
+  hashes to
+  `4c2062f2d630a838550826e8f9b90acd6774864d4ee5809ed37b5adb853de261`.
+  A user-authorized driver update and reboot are the exact external blocker.
+
+## 2026-07-19 23:10 KST - Intel Arc driver and isolated XPU runtime ready
+
+- Identified the laptop as LG gram `16Z90S-GA5CK` with Intel Arc PCI device
+  `VEN_8086&DEV_7D55`. The user installed the Intel graphics update and
+  rebooted; the observed driver is now `32.0.101.8132`, above the required
+  `32.0.101.6739` minimum.
+- The first runtime attempt exposed the default Windows long-path limit and
+  failed closed before a usable Torch installation. Changed both XPU scripts
+  to use the isolated short path `%LOCALAPPDATA%/IRVS/xpu-a6d200/py312`, accept
+  explicit absolute or repository-relative overrides, validate Python 3.12,
+  and treat every native installer/cache nonzero exit as fatal. The official
+  CPU environment and cache were not modified.
+- Installed the exact `torch 2.7.0+xpu` runtime and pinned project dependencies.
+  `pip check` passes. The readiness receipt reports `ready=true`, one device
+  named `Intel(R) Arc(TM) Graphics`, driver `32.0.101.8132`, and no failure
+  reasons. Actual 36-observation cache execution has not started; the battery
+  probe reported 87% and discharging, so the high-load run waits for external
+  power.
+
+## 2026-07-19 23:21 KST - One-observation Intel Arc speed probe completed
+
+- Confirmed AC power (`BatteryStatus=2`) and added a repeatable, label-free
+  single-observation benchmark. It selects the fixed support item nearest a
+  requested chunk count without reading targets, uses the same batch-four,
+  float32, deterministic, controller/worker boundary as the planned cache, and
+  writes only an ignored benchmark receipt.
+- The selected item had exactly 10 chunks, hence three KoBigBird forwards. The
+  measured model transfer was 0.420488 s. Cold/warm KoBigBird document times
+  were 23.616611/13.818160 s; cold/warm IBM PatchTST market times were
+  1.719898/0.023781 s. Model loading took 6.273447 s after the 20.019962 s fixed
+  support restore.
+- The cold and warm document states/masks and market states/masks were bitwise
+  identical. The run accessed no target and created no XPU cache. Its ignored
+  receipt ID is
+  `72c42430b5a1495ec14bdcc54c7372d7a88e0988bde7238a7c3e4d19ed423226`.
+
+## 2026-07-19 23:54 KST - Intel XPU change set final verification
+
+- Ran the exact project verifier with both required adjacent forks. Dependency
+  integrity, pinned fork revisions and license hashes, the 104-input executable
+  code lock at
+  `7bd64a3f971eaa028d7ed1b22f5a58233c93e7e712045f9bb79f13fbb3afb972`,
+  Ruff, Git diff integrity, and the locked Windows CPython 3.12.13 CPU inventory
+  all passed.
+- The complete test suite passed **239 tests**. Ignored model snapshots, CPU/XPU
+  caches, isolated runtimes, and benchmark receipts remain outside the commit.

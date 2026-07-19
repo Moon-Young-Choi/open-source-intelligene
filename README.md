@@ -80,7 +80,10 @@ Read the [Korean interview package](docs/INTERVIEW_PACKAGE_KO.md) for the
 architecture, matrix shapes, parameter derivation, result interpretation, and
 expected questions. Read the [Korean operator runbook](docs/INTERVIEW_RUNBOOK_KO.md)
 for exact verification commands, plots, artifact paths, safety rules, backup,
-and isolated-new-experiment procedure. The fixed model does not beat its two
+and isolated-new-experiment procedure. The separate
+[Intel Arc XPU encoding note](docs/INTEL_XPU_ENCODING_KO.md) documents the
+batch-four cache boundary, controller/worker task policy, readiness result, and
+driver-gated execution commands. The fixed model does not beat its two
 simple TEST baselines; the valid deliverable is the audited end-to-end research
 cycle and its explicit negative-result interpretation.
 

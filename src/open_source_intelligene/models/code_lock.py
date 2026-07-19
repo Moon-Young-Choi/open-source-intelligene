@@ -22,6 +22,7 @@ MODEL_CONFIG_PATHS = (
     "configs/interview-research-slice.json",
     "configs/interview-ibm-patchtst-amendment.json",
     "configs/interview-embedding-cache-compatibility.json",
+    "configs/interview-xpu-embedding.json",
 )
 
 

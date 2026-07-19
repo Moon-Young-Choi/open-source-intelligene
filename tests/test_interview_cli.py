@@ -86,6 +86,18 @@ def test_prepare_command_exists_and_cache_requires_its_receipt() -> None:
     )
     assert prepared.command == "prepare"
 
+    assert parser.parse_args(
+        [
+            "xpu-doctor",
+            "--xpu-config",
+            "xpu.json",
+            "--driver-version",
+            "32.0.101.6739",
+            "--output",
+            "doctor.json",
+        ]
+    ).command == "xpu-doctor"
+
     with pytest.raises(SystemExit):
         parser.parse_args(
             [

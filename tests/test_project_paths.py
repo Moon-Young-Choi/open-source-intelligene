@@ -12,6 +12,8 @@ from open_source_intelligene.project_paths import (
     require_env_path,
     require_plan_path,
     require_processed_path,
+    require_xpu_artifact_path,
+    require_xpu_experiment_config_path,
 )
 
 
@@ -40,3 +42,20 @@ def test_irvs_sensitive_paths_are_confined_to_ignored_project_roots() -> None:
     for check in checks:
         with pytest.raises(ProjectPathError):
             check()
+
+
+def test_xpu_paths_are_separate_from_the_cpu_cache() -> None:
+    root = repository_root()
+    config = require_xpu_experiment_config_path(
+        root / "configs" / "interview-xpu-embedding.json"
+    )
+    xpu_root = require_xpu_artifact_path(
+        root / "artifacts" / "interview-xpu-a6d200" / "cache"
+    )
+
+    assert config.name == "interview-xpu-embedding.json"
+    assert "interview-xpu-a6d200" in xpu_root.parts
+    with pytest.raises(ProjectPathError, match="must remain"):
+        require_xpu_artifact_path(
+            root / "artifacts" / "interview-a6d200" / "embedding-cache"
+        )

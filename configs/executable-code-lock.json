@@ -26,6 +26,11 @@
       "sha256": "8f2586010a24221162ab4f05f6013d6e14b5fb12c3ea1960af81d42484e4a066"
     },
     {
+      "byte_count": 963,
+      "relative_path": "configs/interview-xpu-embedding.json",
+      "sha256": "6c6b9ef2a14ef01a929159e7cbe5892fcf599e2f90add327f34bc65f5948ab6d"
+    },
+    {
       "byte_count": 1269,
       "relative_path": "pyproject.toml",
       "sha256": "82ba6cb5ea3d21fee20a73d0623af02ed03698c374b9ee907b791a00e0d3b7e8"
@@ -286,9 +291,9 @@
       "sha256": "819d00e4c94d1ff56bcc84c469aae9db5de11bb9ae07b9452675a7689e7fed41"
     },
     {
-      "byte_count": 38407,
+      "byte_count": 51273,
       "relative_path": "src/open_source_intelligene/interview/cli.py",
-      "sha256": "340f3ab90e9868e96f119948bcbb7fe84301b36a86745dfe4fb909c783ee7816"
+      "sha256": "942c7615f4a69d9ab91606fc0c72d70e85e8d2d3c3bac5fc9b443885fff1521e"
     },
     {
       "byte_count": 37953,
@@ -331,6 +336,11 @@
       "sha256": "773cf652f40d4c1d83e27d2fe70c43c4b0cad2402831cd9767a67e88c9c5507e"
     },
     {
+      "byte_count": 20793,
+      "relative_path": "src/open_source_intelligene/interview/xpu_execution.py",
+      "sha256": "f738c5a0be4e41ef3904e42d639758c739130cd0febe751a302a34ad196542db"
+    },
+    {
       "byte_count": 2965,
       "relative_path": "src/open_source_intelligene/models/__init__.py",
       "sha256": "38a073bc9db2fb34d25d639434d5b2b2c5ad91b9db3bcaebe1b2b508511f6ba4"
@@ -356,9 +366,9 @@
       "sha256": "509737613fabba94f09092908c3da08a49d9a2ddb8c7f108fcb6e5cf4f0334cc"
     },
     {
-      "byte_count": 3152,
+      "byte_count": 3196,
       "relative_path": "src/open_source_intelligene/models/code_lock.py",
-      "sha256": "9d258d2fe2ec5cad4c19271d07d69b7205fa349427a19d69809ae5bff2a40eee"
+      "sha256": "45b2051dd4dc8d8079906313f8558a74b116eb18cf5e68240ab52e34deea9577"
     },
     {
       "byte_count": 7766,
@@ -486,9 +496,9 @@
       "sha256": "61c05d48cb1753c45a2f0d35ffc6737268dc065f86e6567ac11d26143f437705"
     },
     {
-      "byte_count": 2799,
+      "byte_count": 3379,
       "relative_path": "src/open_source_intelligene/project_paths.py",
-      "sha256": "4a421214a90ffaf05e869084aad4f453f81fd7abc34286ac65c1688dbac7077f"
+      "sha256": "8e5ac07067db79961cb87b4ce4ac955f1b2fc237df32ab17966112e81976a682"
     },
     {
       "byte_count": 881,
@@ -513,5 +523,5 @@
   ],
   "schema_version": "1.0",
   "scope": "all package Python plus dependency and runtime-configuration inputs",
-  "tree_sha256": "2c43518275a14d0139c838f69272e271b76e032fca0a413cf3f057d61d2be907"
+  "tree_sha256": "7bd64a3f971eaa028d7ed1b22f5a58233c93e7e712045f9bb79f13fbb3afb972"
 }

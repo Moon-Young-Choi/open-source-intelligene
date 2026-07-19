@@ -7,8 +7,12 @@ from collections import Counter
 from dataclasses import replace
 import hashlib
 import json
+import os
 from pathlib import Path
+import time
 from typing import Callable
+
+import torch
 
 from ..models.embedding_cache import (
     EmbeddingCacheBuildSpec,
@@ -37,6 +41,9 @@ from ..project_paths import (
     require_encoder_amendment_path,
     require_plan_path,
     require_processed_path,
+    require_xpu_artifact_path,
+    require_xpu_experiment_config_path,
+    repository_root,
 )
 from .artifacts import InterviewEvaluationArtifactWriter
 from .evaluation import evaluate_irvs5
@@ -70,6 +77,16 @@ from .runtime import (
     load_cached_support,
     load_runtime_context,
     verified_executable_code_sha256,
+)
+from .xpu_execution import (
+    SerialXpuTaskExecutor,
+    build_run_receipt,
+    build_xpu_readiness,
+    canonical_json,
+    configure_host_threads,
+    move_and_bind_xpu_runtimes,
+    read_xpu_embedding_experiment,
+    require_xpu_ready,
 )
 
 
@@ -458,6 +475,263 @@ def _build_cache(args: argparse.Namespace) -> None:
     )
 
 
+def _xpu_doctor(args: argparse.Namespace) -> None:
+    config = read_xpu_embedding_experiment(
+        require_xpu_experiment_config_path(args.xpu_config)
+    )
+    readiness = build_xpu_readiness(
+        config,
+        observed_driver_version=args.driver_version,
+    )
+    output = require_xpu_artifact_path(args.output, label="XPU readiness receipt")
+    _write_exact(output, canonical_json(readiness))
+    _print({**readiness, "output": str(output)})
+
+
+def _build_xpu_cache(args: argparse.Namespace) -> None:
+    config = read_xpu_embedding_experiment(
+        require_xpu_experiment_config_path(args.xpu_config)
+    )
+    readiness = build_xpu_readiness(
+        config,
+        observed_driver_version=args.driver_version,
+    )
+    require_xpu_ready(readiness)
+    os.environ["TOKENIZERS_PARALLELISM"] = "false"
+    thread_policy = configure_host_threads(config)
+
+    context = _context(args)
+    plan = context.plan
+    if (
+        config.parent_plan_id != plan.plan_id
+        or config.parent_encoder_amendment_id != context.encoder_amendment.amendment_id
+    ):
+        raise ValueError("XPU experiment belongs to another fixed IRVS boundary")
+    executable_code_sha256 = verified_executable_code_sha256()
+    expected_preflight, inputs = _embedding_preflight(context, executable_code_sha256)
+    persisted_preflight = read_embedding_preflight(
+        require_xpu_artifact_path(
+            args.preflight_manifest,
+            label="XPU embedding preflight manifest",
+        )
+    )
+    if (
+        persisted_preflight.preflight_id != args.preflight_id
+        or persisted_preflight != expected_preflight
+    ):
+        raise ValueError("XPU embedding preflight is stale or foreign")
+
+    cpu_cache_directory = require_artifact_path(
+        args.cpu_cache_directory,
+        label="Existing CPU embedding cache",
+    )
+    cpu_cache = FrozenEmbeddingCacheReader(cpu_cache_directory).read()
+    cpu_manifest_path = cpu_cache.directory / "cache-manifest.json"
+    cpu_manifest_before = hashlib.sha256(cpu_manifest_path.read_bytes()).hexdigest()
+    if (
+        cpu_cache.manifest.cache_id != config.parent_cpu_cache_id
+        or cpu_manifest_before != config.parent_cpu_cache_manifest_sha256
+    ):
+        raise ValueError("Existing CPU cache differs from the XPU parent boundary")
+
+    document_config = replace(
+        kobigbird_config(plan, context.encoder_amendment),
+        inference_chunk_batch_size=config.kobigbird_chunk_batch_size,
+    )
+    document_runtime = load_local_kobigbird_runtime(
+        require_artifact_path(args.kobigbird_snapshot, label="KoBigBird snapshot"),
+        config=document_config,
+    )
+    document_plans = tuple(document_runtime.encoder.plan(item.document) for item in inputs)
+    chunk_counts = tuple(len(item.chunks) for item in document_plans)
+    if (
+        len(document_plans),
+        sum(chunk_counts),
+        max(chunk_counts),
+    ) != (
+        context.encoder_amendment.document_support_count,
+        context.encoder_amendment.document_support_total_chunks,
+        context.encoder_amendment.document_support_maximum_chunks,
+    ):
+        raise ValueError("XPU KoBigBird chunk support differs from the parent amendment")
+    chunks_by_observation = {
+        item.observation_id: chunk_count
+        for item, chunk_count in zip(inputs, chunk_counts, strict=True)
+    }
+    partitions_by_observation = {
+        item.observation_id: partition.value
+        for partition in (
+            EvaluationPartition.TRAIN,
+            EvaluationPartition.VALIDATION,
+            EvaluationPartition.TEST,
+        )
+        for item in encoder_examples_for_partition(context, partition)
+    }
+    market_runtime = load_local_ibm_patchtst_runtime(
+        require_artifact_path(
+            args.ibm_patchtst_snapshot,
+            label="IBM PatchTST snapshot",
+        ),
+        config=ibm_patchtst_config(context.encoder_amendment),
+    )
+    expected_market_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256)
+        for item in context.encoder_amendment.files
+    )
+    observed_market_files = tuple(
+        (item.relative_path, item.byte_count, item.sha256)
+        for item in market_runtime.identity.files
+    )
+    if observed_market_files != expected_market_files:
+        raise ValueError("XPU IBM PatchTST runtime differs from the encoder amendment")
+
+    spec = EmbeddingCacheBuildSpec(
+        plan_id=plan.plan_id,
+        dataset_build_id=context.restored.build_id,
+        dataset_manifest_sha256=context.restored.manifest_sha256,
+        fixed_split_id=context.split.split_id,
+        correction_registry_id=context.split.correction_registry_id,
+        executable_code_sha256=executable_code_sha256,
+        observation_ids=tuple(item.observation_id for item in inputs),
+        document_encoder=document_runtime.identity,
+        market_encoder=market_runtime.identity,
+        maximum_tensor_bytes_per_observation=min(
+            512 * 1024**2,
+            plan.training.maximum_memory_gib * 1024**3 // 4,
+        ),
+        encoder_amendment_id=context.encoder_amendment.amendment_id,
+    )
+    cache_root = require_xpu_artifact_path(args.cache_root, label="XPU embedding cache root")
+    receipt_root = require_xpu_artifact_path(args.receipt_root, label="XPU run receipt root")
+
+    def progress(event: dict[str, object]) -> None:
+        if event.get("stage") == "embedding-cache-progress":
+            completed = int(event["completed"])
+            observation_id = inputs[completed - 1].observation_id
+            event = {
+                **event,
+                "backend": config.device,
+                "document_chunk_batch_size": config.kobigbird_chunk_batch_size,
+                "document_chunks": chunks_by_observation[observation_id],
+                "observation_id": observation_id,
+                "partition": partitions_by_observation[observation_id],
+            }
+        _print(event)
+
+    started = time.perf_counter()
+    with SerialXpuTaskExecutor(
+        synchronize=lambda: torch.xpu.synchronize(config.device_index)
+    ) as executor:
+        document_runtime, market_runtime = move_and_bind_xpu_runtimes(
+            document_runtime,
+            market_runtime,
+            executor=executor,
+            config=config,
+        )
+        artifact = FrozenEmbeddingCacheWriter(cache_root, progress=progress).build(
+            spec,
+            inputs,
+            document_runtime=document_runtime,
+            market_runtime=market_runtime,
+        )
+        by_id = {item.observation_id: item for item in inputs}
+        audit_ids = tuple(
+            next(
+                observation_id
+                for observation_id in spec.observation_ids
+                if partitions_by_observation[observation_id] == partition.value
+            )
+            for partition in (
+                EvaluationPartition.TRAIN,
+                EvaluationPartition.VALIDATION,
+                EvaluationPartition.TEST,
+            )
+        )
+        cache_reader = FrozenEmbeddingCacheReader(artifact.directory)
+        determinism_rows: list[dict[str, object]] = []
+        for observation_id in audit_ids:
+            source = by_id[observation_id]
+            document_state = document_runtime.encoder.encode((source.document,))
+            market_state = market_runtime.encoder.encode((source.market,))
+            cached = cache_reader.load_entry(observation_id)
+            document_exact = torch.equal(
+                document_state.states[0].detach().to(device="cpu", dtype=torch.float32),
+                cached.document_states,
+            ) and torch.equal(
+                document_state.valid_mask[0].detach().to(device="cpu", dtype=torch.bool),
+                cached.document_valid_mask,
+            )
+            market_exact = torch.equal(
+                market_state.states[0].detach().to(device="cpu", dtype=torch.float32),
+                cached.market_states,
+            ) and torch.equal(
+                market_state.valid_mask[0].detach().to(device="cpu", dtype=torch.bool),
+                cached.market_valid_mask,
+            )
+            if not document_exact or not market_exact:
+                raise ValueError("XPU re-encoding differs bitwise from the new cache")
+            determinism_rows.append(
+                {
+                    "document_exact": document_exact,
+                    "market_exact": market_exact,
+                    "observation_id": observation_id,
+                    "partition": partitions_by_observation[observation_id],
+                }
+            )
+        scheduler_stats = executor.stats()
+    cache_build_seconds = time.perf_counter() - started
+
+    cpu_cache_after = FrozenEmbeddingCacheReader(cpu_cache_directory).read()
+    cpu_manifest_after = hashlib.sha256(cpu_manifest_path.read_bytes()).hexdigest()
+    if cpu_cache_after.manifest.cache_id != config.parent_cpu_cache_id:
+        raise ValueError("Existing CPU cache identity changed during the XPU run")
+    cache_manifest_sha256 = hashlib.sha256(
+        (artifact.directory / "cache-manifest.json").read_bytes()
+    ).hexdigest()
+    scheduler = {**thread_policy, **scheduler_stats}
+    receipt = build_run_receipt(
+        {
+            "cache_build_seconds": round(cache_build_seconds, 6),
+            "cache_directory": artifact.directory.relative_to(repository_root()).as_posix(),
+            "cache_id": artifact.manifest.cache_id,
+            "cache_manifest_sha256": cache_manifest_sha256,
+            "cache_spec_id": artifact.manifest.spec.spec_id,
+            "config_id": config.config_id,
+            "cpu_cache_id": config.parent_cpu_cache_id,
+            "cpu_cache_manifest_sha256_after": cpu_manifest_after,
+            "cpu_cache_manifest_sha256_before": cpu_manifest_before,
+            "device_name": readiness["device_name"],
+            "determinism_audit": determinism_rows,
+            "document_chunk_batch_size": config.kobigbird_chunk_batch_size,
+            "document_chunk_count": sum(chunk_counts),
+            "executable_code_sha256": executable_code_sha256,
+            "observation_count": len(inputs),
+            "parent_encoder_amendment_id": context.encoder_amendment.amendment_id,
+            "parent_plan_id": plan.plan_id,
+            "precision": config.precision,
+            "preflight_id": persisted_preflight.preflight_id,
+            "scheduler": scheduler,
+            "target_accessed": False,
+            "torch_version": str(torch.__version__),
+        }
+    )
+    receipt_path = receipt_root / f"xpu-run-{str(receipt['run_id'])[:12]}.json"
+    _write_exact(receipt_path, canonical_json(receipt))
+    _print(
+        {
+            "cache_build_seconds": receipt["cache_build_seconds"],
+            "cpu_cache_unchanged": True,
+            "device_name": receipt["device_name"],
+            "document_chunk_batch_size": receipt["document_chunk_batch_size"],
+            "embedding_cache_id": receipt["cache_id"],
+            "observation_count": receipt["observation_count"],
+            "receipt_path": str(receipt_path),
+            "run_id": receipt["run_id"],
+            "scheduler": scheduler,
+            "stage": "xpu-embedding-cache-complete",
+            "target_accessed": False,
+        }
+    )
 def _verify_cache_ready(args: argparse.Namespace) -> None:
     context = _context(args)
     code_sha256 = verified_executable_code_sha256()
@@ -897,6 +1171,31 @@ def build_parser() -> argparse.ArgumentParser:
     cache.add_argument("--ibm-patchtst-snapshot", required=True, type=Path)
     cache.add_argument("--cache-root", required=True, type=Path)
     cache.set_defaults(handler=_build_cache)
+
+    xpu_doctor = commands.add_parser(
+        "xpu-doctor",
+        help="Audit the isolated Intel Arc/PyTorch XPU runtime without encoding",
+    )
+    xpu_doctor.add_argument("--xpu-config", required=True, type=Path)
+    xpu_doctor.add_argument("--driver-version", required=True)
+    xpu_doctor.add_argument("--output", required=True, type=Path)
+    xpu_doctor.set_defaults(handler=_xpu_doctor)
+
+    xpu_cache = commands.add_parser(
+        "xpu-cache",
+        help="Build a separate batch-four Intel XPU embedding cache",
+    )
+    _add_context_arguments(xpu_cache)
+    xpu_cache.add_argument("--xpu-config", required=True, type=Path)
+    xpu_cache.add_argument("--driver-version", required=True)
+    xpu_cache.add_argument("--preflight-manifest", required=True, type=Path)
+    xpu_cache.add_argument("--preflight-id", required=True)
+    xpu_cache.add_argument("--kobigbird-snapshot", required=True, type=Path)
+    xpu_cache.add_argument("--ibm-patchtst-snapshot", required=True, type=Path)
+    xpu_cache.add_argument("--cpu-cache-directory", required=True, type=Path)
+    xpu_cache.add_argument("--cache-root", required=True, type=Path)
+    xpu_cache.add_argument("--receipt-root", required=True, type=Path)
+    xpu_cache.set_defaults(handler=_build_xpu_cache)
 
     verify_cache = commands.add_parser(
         "verify-cache",
