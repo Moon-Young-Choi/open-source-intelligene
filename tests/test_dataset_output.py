@@ -22,6 +22,8 @@ from open_source_intelligene.dataset import (
     DatasetArtifactWriter,
     DatasetBuildResult,
     DatasetBuildSpecV1,
+    ExclusionReason,
+    ExclusionRecordV1,
     DatasetOutputContractError,
     DatasetOutputArtifact,
     ModelReadyExampleV1,
@@ -355,6 +357,59 @@ def test_dataset_reader_restores_lossless_typed_build(tmp_path) -> None:
     assert restored.build_id == result.build_id
     assert restored.manifest_sha256 == persisted.manifest.sha256
     assert restored.quality_summary["example_count"] == 1
+
+
+def test_dataset_reader_accepts_provider_receipt_date_over_number_prefix(tmp_path) -> None:
+    source_lock = _corpus_source_lock("d" * 64)
+    spec = DatasetBuildSpecV1(lookback_sessions=1, horizons=(1,))
+    exclusion = ExclusionRecordV1(
+        rcept_no="20240104000002",
+        receipt_date=date(2024, 1, 5),
+        reason=ExclusionReason.MISSING_DOCUMENT,
+        source_lock_id=source_lock.lock_id,
+        build_spec_id=spec.spec_id,
+    )
+    result = DatasetBuildResult(
+        source_lock_id=source_lock.lock_id,
+        build_spec=spec,
+        calendar_fingerprint=CALENDAR_FINGERPRINT,
+        examples=(_example(source_lock.lock_id, spec.spec_id),),
+        exclusions=(exclusion,),
+    )
+    persisted = DatasetArtifactWriter(tmp_path).write(source_lock, result)
+
+    restored = DatasetArtifactReader(tmp_path).read(
+        expected_build_id=persisted.build_id,
+        expected_manifest_sha256=persisted.manifest.sha256,
+    )
+
+    assert restored.result.exclusions == (exclusion,)
+
+
+def test_dataset_reader_rejects_receipt_date_outside_source_lock(tmp_path) -> None:
+    source_lock = _corpus_source_lock("d" * 64)
+    spec = DatasetBuildSpecV1(lookback_sessions=1, horizons=(1,))
+    exclusion = ExclusionRecordV1(
+        rcept_no="20240105000002",
+        receipt_date=date(2024, 1, 6),
+        reason=ExclusionReason.MISSING_DOCUMENT,
+        source_lock_id=source_lock.lock_id,
+        build_spec_id=spec.spec_id,
+    )
+    result = DatasetBuildResult(
+        source_lock_id=source_lock.lock_id,
+        build_spec=spec,
+        calendar_fingerprint=CALENDAR_FINGERPRINT,
+        examples=(_example(source_lock.lock_id, spec.spec_id),),
+        exclusions=(exclusion,),
+    )
+    persisted = DatasetArtifactWriter(tmp_path).write(source_lock, result)
+
+    with pytest.raises(DatasetOutputContractError, match="source-lock coverage"):
+        DatasetArtifactReader(tmp_path).read(
+            expected_build_id=persisted.build_id,
+            expected_manifest_sha256=persisted.manifest.sha256,
+        )
 
 
 def test_dataset_reader_requires_externally_bound_manifest_hash(tmp_path) -> None:

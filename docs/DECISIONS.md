@@ -380,3 +380,21 @@ the whole market. Separating overlapping five-session targets required moving
 train and validation earlier; accepting origin-only splits would create an
 avoidable leakage weakness. The PatchTST limitation is recorded rather than
 misrepresenting random weights as pretrained.
+
+## DEC-020 — Treat OpenDART `rcept_dt` as the event date and `rcept_no` as an identifier
+
+**Status:** accepted, 2026-07-19 15:21 KST<br>
+**Decision:** Use the normalized OpenDART `rcept_dt` field as a disclosure's
+receipt date. Treat the 14-digit `rcept_no` as a stable opaque identifier; do
+not infer or overwrite the event date from its first eight digits. Strict
+dataset restoration instead requires every normalized receipt date to remain
+inside the exact source-lock query coverage, while exact artifact hashes and
+typed round trips preserve the provider value. Corpus-lock construction likewise
+does not interpret a document number as a date; strict domain restoration binds
+each document to a receipt actually present in the hashed DART index pages.
+
+**Why:** The fixed real IRVS index contains 59 non-selected rows for which
+`rcept_dt` follows the number prefix by one to four calendar days. All are
+otherwise valid, source-locked missing-document exclusions. A prefix-equality
+rule invented by the reader rejected real provider evidence; the coverage rule
+retains fail-closed temporal validation without manufacturing dates.

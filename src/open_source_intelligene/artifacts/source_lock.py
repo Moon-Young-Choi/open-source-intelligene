@@ -494,15 +494,6 @@ class CorpusSourceLockV1:
         documents = tuple(sorted(self.dart_documents, key=lambda item: item.rcept_no))
         if not documents or len({item.rcept_no for item in documents}) != len(documents):
             raise SourceLockError("Corpus DART document receipts must be non-empty and unique")
-        if any(
-            not self.disclosure_start
-            <= date.fromisoformat(
-                f"{document.rcept_no[:4]}-{document.rcept_no[4:6]}-{document.rcept_no[6:8]}"
-            )
-            <= self.disclosure_end
-            for document in documents
-        ):
-            raise SourceLockError("Corpus document receipt lies outside disclosure bounds")
 
         snapshots = tuple(
             sorted(

@@ -693,3 +693,73 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   result, publication, push, or unrelated workspace content was exposed or
   changed. The next action is the local implementation-boundary commit, then
   the fixed real IRVS execution.
+
+## 2026-07-19 15:17 KST - Fixed real IRVS corpus collected
+
+- Created local implementation-boundary commit `75d5227` and installed the
+  editable package without changing the locked dependency set. The new
+  `osi-interview` entry point and existing corpus entry point both load.
+- Executed only plan
+  `a6d2007505dfab90146c4fb3ac8b1a1e4e0130570658a56fd33bc315dd366a33`.
+  The collector reused all 156 G0 FSC snapshots and fetched the missing 30 FSC
+  snapshots for 15 weekdays. It locked 2 DART queries, 91 pages, and 9,011
+  indexed disclosures, then selected 20 issuers and downloaded all 38 selected
+  documents with zero unavailable or normalization failure.
+- The completed corpus used 174 of 500 external requests and 13,901,849 of
+  2,147,483,648 raw bytes. Corpus source-lock ID is
+  `d730a32d7070cd906a46c3eae32fb64deb2e896686352c3cd725ba915dfc8833`;
+  collection-ledger ID is
+  `e7aafe2d34b85ae57639aed934747c44575ec5d1ec3604f76464ffaa909e1d87`.
+- Only counts and immutable IDs were printed. Credentials and provider payloads
+  remain in ignored project-local paths. No lineage viewer call, model download,
+  fit, validation result, or TEST-stage open occurred.
+
+### 15:18 KST strict dataset and pre-lineage budget
+
+- Built all 38 selected observations from the exact corpus lock with 60 prior
+  sessions and 1/3/5-session labels. Dataset build ID is
+  `6e0270a38fad96d8fe8953d7ba6dcbcebf6529b1813e10676e36ea450fb2a077`;
+  manifest SHA-256 is
+  `54c48e727202392cefc3958d0a4707d627e61e415b091c38a3f10dffe3e221d0`.
+  The other 8,973 indexed disclosures are explicitly excluded rather than
+  silently entering training support.
+- Before any DART viewer request, fixed the lineage collector's remaining
+  global caps to **326 requests** and **2,133,581,799 raw bytes**. These are
+  exactly the original plan caps minus completed corpus usage; request-before-
+  dispatch enforcement therefore cannot exceed the preregistered overall
+  envelope. No viewer call had occurred when these limits were recorded.
+
+### 15:21 KST real-data reader correction before lineage
+
+- The first lineage invocation failed before network dispatch because strict
+  restoration inferred a date from each receipt-number prefix. Aggregate-only
+  inspection found 59 such mismatches among 8,973 exclusions, all
+  `missing_document`: provider `rcept_dt` was one to four calendar days later.
+  Retained examples and immutable files were unchanged; viewer usage remained
+  zero.
+- DEC-020 now treats normalized OpenDART `rcept_dt` as the event date and the
+  14-digit receipt number as an opaque identifier. The reader verifies source-
+  lock date coverage instead of unsupported prefix equality. A positive real-
+  shape regression and a negative outside-coverage regression preserve both
+  compatibility and fail-closed behavior.
+- Focused dataset/lineage tests pass, and the exact real build restores all 38
+  examples plus 8,973 exclusions with its original build ID and manifest hash.
+  The already recorded 326-request/2,133,581,799-byte lineage limits remain
+  unchanged for the first actual viewer dispatch.
+- Removed the same prefix-date assumption from corpus-lock construction. Exact
+  document identities still contain their opaque receipt number, and strict
+  domain restoration still requires every document receipt to occur in the
+  hashed index pages. Corpus/source-loader/dataset/lineage focused verification
+  passes all 39 tests.
+
+### 15:34 KST receipt-date contract verification
+
+- Refreshed the 96-input executable-code lock to tree SHA-256
+  `bec1d84d81d1dfb3bab203df359837f1672b3ecb1d88c9b4c7e8fa8c7db53849`.
+- The exact project verifier passed dependency integrity, clean pinned adjacent
+  forks and license hashes, executable-lock verification, Ruff, Git diff checks,
+  the locked Windows CPython 3.12.13 CPU inventory, and all **221 tests**.
+- The real dataset still restores 38 retained examples and 8,973 explicit
+  exclusions at its unchanged build and manifest IDs. No lineage viewer
+  response, model download, embedding extraction, training, TEST-stage open,
+  credential output, raw payload output, push, or publication occurred.

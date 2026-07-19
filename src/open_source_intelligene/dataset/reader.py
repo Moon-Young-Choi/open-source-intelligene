@@ -13,6 +13,7 @@ from typing import Mapping
 
 from ..artifacts import (
     ArtifactContractError,
+    CorpusSourceLockV1,
     ExactSourceLock,
     parse_exact_source_lock,
     parse_strict_json,
@@ -575,6 +576,12 @@ def _validate_restored_examples(
     source_lock: ExactSourceLock,
 ) -> None:
     document_locks = {item.rcept_no: item for item in source_lock.dart_documents}
+    if isinstance(source_lock, CorpusSourceLockV1):
+        disclosure_start = source_lock.disclosure_start
+        disclosure_end = source_lock.disclosure_end
+    else:
+        disclosure_start = source_lock.pilot_start
+        disclosure_end = source_lock.pilot_end
     receipts: set[str] = set()
     observation_ids: set[str] = set()
     for example in result.examples:
@@ -582,8 +589,8 @@ def _validate_restored_examples(
             raise DatasetOutputContractError("Dataset examples repeat a receipt or observation")
         receipts.add(example.rcept_no)
         observation_ids.add(example.observation_id)
-        if example.rcept_no[:8] != example.receipt_date.strftime("%Y%m%d"):
-            raise DatasetOutputContractError("Receipt date differs from receipt number")
+        if not disclosure_start <= example.receipt_date <= disclosure_end:
+            raise DatasetOutputContractError("Receipt date lies outside source-lock coverage")
         if len(example.example.observation.market_context) != result.build_spec.lookback_sessions:
             raise DatasetOutputContractError("Market context length differs from build spec")
         label = example.example.label
@@ -613,8 +620,10 @@ def _validate_restored_examples(
     for exclusion in result.exclusions:
         if exclusion.rcept_no in receipts:
             raise DatasetOutputContractError("Receipt is both retained and excluded")
-        if exclusion.rcept_no[:8] != exclusion.receipt_date.strftime("%Y%m%d"):
-            raise DatasetOutputContractError("Exclusion date differs from receipt number")
+        if not disclosure_start <= exclusion.receipt_date <= disclosure_end:
+            raise DatasetOutputContractError(
+                "Exclusion date lies outside source-lock coverage"
+            )
         receipts.add(exclusion.rcept_no)
 
 

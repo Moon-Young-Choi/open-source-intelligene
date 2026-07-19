@@ -277,8 +277,7 @@ def _corpus_query(corporate_class: str) -> DartQueryBatchLock:
     )
 
 
-def _corpus_document() -> DartDocumentLock:
-    receipt = "20240105800001"
+def _corpus_document(receipt: str = "20240105800001") -> DartDocumentLock:
     identity = f"{receipt}-{'b' * 16}-v0.2-schema-v1.0"
     return DartDocumentLock(
         rcept_no=receipt,
@@ -364,6 +363,24 @@ def test_corpus_source_lock_round_trips_multiple_queries_and_shared_calendar() -
     assert len(lock.dart_query_batches) == 2
     assert len(lock.fsc_snapshots) == 6
     assert len(lock.lock_id) == 64
+
+
+def test_corpus_source_lock_treats_receipt_number_as_opaque_identifier() -> None:
+    lock = _corpus_lock()
+    document = _corpus_document("20240104800001")
+
+    restored = CorpusSourceLockV1(
+        corpus_plan_id=lock.corpus_plan_id,
+        disclosure_start=lock.disclosure_start,
+        disclosure_end=lock.disclosure_end,
+        market_start=lock.market_start,
+        market_end=lock.market_end,
+        dart_query_batches=lock.dart_query_batches,
+        dart_documents=(document,),
+        fsc_snapshots=lock.fsc_snapshots,
+    )
+
+    assert restored.dart_documents == (document,)
 
 
 def test_corpus_source_lock_rejects_missing_corporate_class() -> None:
