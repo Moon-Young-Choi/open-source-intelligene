@@ -1,13 +1,13 @@
 # Current project state
 
-**Last updated:** 2026-07-19 15:43 KST<br>
+**Last updated:** 2026-07-19 15:47 KST<br>
 **Authority:** mutable handoff snapshot. `PROJECT_CHARTER.md` governs the research,
 `IMPLEMENTATION_GOAL.md` defines the strict G0–G12 gates, `DECISIONS.md` records
 durable choices, and `WORKLOG.md` is the append-only history.
 
 ## Current phase
 
-**IRVS real execution — lineage and fixed split complete; embedding preflight is next.**
+**IRVS real execution — embedding preflight complete; frozen encoders are next.**
 G0 remains frozen
 at the local prototype-baseline commit. DEC-019 authorizes a narrow interview
 vertical slice before the strict G1–G12 MVP resumes. IRVS completion will not
@@ -136,9 +136,11 @@ the same or different command cannot reopen TEST at that lock path.
 
 ## Exact next implementation action
 
-1. Persist and bind an embedding preflight manifest for fixed split
-   `b7cb3f5ad23c27d1481f86a9be06272b0ac1efebaa3f9050cf07f43261973df9`.
-2. Download the pinned local KoBigBird snapshot, cache real embeddings, train once, and
+1. Download the pinned local KoBigBird snapshot exactly as recorded in
+   `docs/INTERVIEW_EMBEDDING_HANDOFF.md`.
+2. Require preflight
+   `4d04653fb333c21e96c3fa080e0065e01908b3e562c27e42444f8bd11040c197`,
+   cache real embeddings, train once, and
    evaluate the fixed test once.
 3. Produce honest metrics, baselines, plots, interview documents, security scan,
    clean-environment proof, and project-local commits without push.
@@ -164,6 +166,12 @@ training run, or TEST-stage open has occurred yet. DEC-020 is implemented:
 provider `rcept_dt` is authoritative,
 receipt numbers are opaque identifiers, and strict locked-index membership plus
 source-coverage checks replace invented prefix-date equality.
+
+The immutable embedding preflight binds all 38 label-free encoder inputs at
+support SHA-256
+`4c3e5ebad72c654fe30e3afa380a642e2e3222eade328b09b2b5d692f1b1892e`.
+An exact second prepare invocation reproduced both IDs. No encoder asset or
+embedding tensor exists yet; the next command is the pinned KoBigBird fetch.
 
 ## Credentials and local artifacts
 
