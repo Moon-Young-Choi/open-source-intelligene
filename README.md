@@ -1,8 +1,20 @@
-# open-source-intelligene
+# Open-Source Intelligene
 
-Point-in-time latent disclosure-to-market representation learning system for DART disclosures.
+**Point-in-time representation learning for Korean corporate disclosures and post-disclosure market paths.**
 
-사람이 정의한 공시 유형·감성·재무비율을 입력으로 사용하지 않고, 시점 제한된 DART 원문과 공시 이전 시장 경로에서 잠재 공시 표현을 학습하는 것이 목표입니다. 모델은 다음 거래 가능 시점 이후의 수익·변동성 경로 분포와 원문 근거 위치를 출력합니다.
+Open-Source Intelligene is a research system for testing whether complete DART disclosures and market information available before execution contain reproducible predictive structure. It avoids hand-labelled event types, sentiment buckets, and engineered financial ratios; instead, it learns latent document representations and evaluates probabilistic return-path forecasts under explicit point-in-time constraints.
+
+## Research status
+
+| Area | Current evidence |
+| --- | --- |
+| Data lineage | Immutable OpenDART documents and FSC market snapshots with hash-locked provenance |
+| Point-in-time controls | Availability-aware market context, next-session execution, correction-family isolation, and leakage tests |
+| Model path | Frozen long-document and market encoders with learned latent-slot fusion and a probabilistic multi-horizon decoder |
+| Evaluation | One bounded interview vertical slice completed on fixed chronological support |
+| Result | Negative predictive-performance result against simple baselines; positive end-to-end reproducibility and governance result |
+
+The completed bounded experiment is not evidence of market-wide predictive superiority or profitability. Its value is the auditable source-to-result pipeline, explicit failure boundaries, and reproducible negative-result interpretation.
 
 ## Research contract
 

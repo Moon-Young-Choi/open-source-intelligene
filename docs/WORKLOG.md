@@ -1113,3 +1113,18 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   all passed.
 - The complete test suite passed **239 tests**. Ignored model snapshots, CPU/XPU
   caches, isolated runtimes, and benchmark receipts remain outside the commit.
+
+## 2026-07-21 KST - Public repository presentation refresh
+
+- Reworked the root README opening into a concise research overview and status
+  table suitable for the public GitHub landing page.
+- Made the bounded negative predictive-performance result and the stronger
+  reproducibility/governance contribution visible before the implementation
+  details, without changing any scientific claim.
+- Updated `docs/PROJECT_STATE.md` only to record this presentation change.
+  Data contracts, code, model artifacts, frozen TEST evidence, and the strict
+  G1-G12 next actions are unchanged.
+- Validation: the exact repository verifier passed dependency and adjacent-fork
+  integrity, executable-code lock checks, Ruff, Git diff integrity, the locked
+  CPython 3.12.13 runtime, and all **239 tests**. No credential, provider row,
+  raw artifact, or model weight was added.

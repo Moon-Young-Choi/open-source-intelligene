@@ -1,6 +1,6 @@
 # Current project state
 
-**Last updated:** 2026-07-19 23:54 KST<br>
+**Last updated:** 2026-07-21 KST<br>
 **Authority:** mutable handoff snapshot. `PROJECT_CHARTER.md` governs the research,
 `IMPLEMENTATION_GOAL.md` defines the strict G0–G12 gates, `DECISIONS.md` records
 durable choices, and `WORKLOG.md` is the append-only history.
@@ -9,6 +9,11 @@ durable choices, and `WORKLOG.md` is the append-only history.
 
 **IRVS real execution — Stage 6 interview delivery complete; bounded IRVS
 complete.**
+
+The public repository landing page was refreshed on 2026-07-21 to foreground
+the point-in-time research question, the implemented evidence boundaries, and
+the bounded negative performance result. This presentation-only change does
+not alter the data, model, evaluation, frozen TEST result, or next action.
 G0 remains frozen
 at the local prototype-baseline commit. DEC-019 authorizes a narrow interview
 vertical slice before the strict G1–G12 MVP resumes. IRVS completion will not
