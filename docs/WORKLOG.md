@@ -1128,3 +1128,14 @@ This file is append-only. Add new entries at the end in Korea Standard Time
   integrity, executable-code lock checks, Ruff, Git diff integrity, the locked
   CPython 3.12.13 runtime, and all **239 tests**. No credential, provider row,
   raw artifact, or model weight was added.
+
+## 2026-07-21 KST - Corrected GitHub repository name
+
+- Renamed the GitHub repository from `open-source-intelligene` to
+  `open-source-intelligence` to correct the spelling error.
+- Updated the local `origin` fetch and push URL to
+  `https://github.com/Moon-Young-Choi/open-source-intelligence.git`.
+- Left the local workspace directory and historical internal references
+  unchanged; this change only corrects the remote repository name.
+- Verification: GitHub reports the corrected repository identity, and the local
+  `origin` resolves to the corrected fetch and push URL.

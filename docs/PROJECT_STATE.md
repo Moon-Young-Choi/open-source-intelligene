@@ -14,6 +14,10 @@ The public repository landing page was refreshed on 2026-07-21 to foreground
 the point-in-time research question, the implemented evidence boundaries, and
 the bounded negative performance result. This presentation-only change does
 not alter the data, model, evaluation, frozen TEST result, or next action.
+The GitHub repository was renamed from `open-source-intelligene` to
+`open-source-intelligence` on 2026-07-21, and the local `origin` now uses the
+corrected URL. The local workspace directory and internal historical names were
+left unchanged to avoid an unrelated topology migration.
 G0 remains frozen
 at the local prototype-baseline commit. DEC-019 authorizes a narrow interview
 vertical slice before the strict G1–G12 MVP resumes. IRVS completion will not
